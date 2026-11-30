@@ -117,6 +117,7 @@ h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut
       <button class="primary" id="go" type="button">Проверить</button>
       <button id="exAi" type="button">Пример: ИИ</button>
       <button id="exHu" type="button">Пример: человек</button>
+      <button id="exCode" type="button">Пример: код сайта от ИИ</button>
       <button id="clear" type="button">Очистить</button>
     </div>
     <p id="msg" role="status"></p>
@@ -154,7 +155,8 @@ var P=[
  ['in conclusion',2],['plays? an? (?:crucial|vital|key|pivotal|significant) role',2],['ever-evolving',2],['seamless(?:ly)?',1],['leverag(?:e|es|ing)',1],
  ['unlock(?:ing)? the (?:power|potential)',2],['elevate[sd]?',1],['cutting-edge',1],['game-changer',2],['robust',1],['landscape of',2],['embark on',2],
  ['a testament to',2],['holistic',1],['realm of',2],['look no further',2],['dive into',1],['streamline[sd]?',1],['empower(?:s|ing)?',1],
- ['as an ai language model',6],['certainly! here',6],['i hope this helps',6],['\\[insert [^\\]]{1,30}\\]',4]
+ ['as an ai language model',6],['certainly! here',6],['i hope this helps',6],['\\[insert [^\\]]{1,30}\\]',4],
+ ['быстро,? качественно',2],['профессиональн\\p{L}* подход',2],['опытн\\p{L}* (?:мастер|специалист)\\p{L}*',1],['гаранти\\p{L}* качества',1],['24/7',1],['доступн\\p{L}* цен\\p{L}*',1],['оставьте заявку',1],['свяжитесь с нами',1],['почему выбирают нас',2],['наши преимущества',1],['довольн\\p{L}* клиент\\p{L}*',2],['более \\d+ лет',1],['современн\\p{L}* оборудовани\\p{L}*',2],['качественно и в срок',2]
 ].map(function(p){return {src:p[0],w:p[1],re:new RegExp('(^|[^\\p{L}\\p{N}])('+p[0]+')','giu')}});
 
 var HUMAN_RE=/(^|[^\p{L}\p{N}])(я|мне|меня|мной|мой|моя|моё|мои|мою|i|me|my|короче|блин|типа|ну|кстати|вообще|реально|кароч|ладно|хах\p{L}*|ааа+|lol|btw|honestly|ugh|gonna|kinda)(?![\p{L}\p{N}])/giu;
@@ -198,6 +200,57 @@ function extract(raw){
   return {html:true,text:paras.join('\n'),paras:paras,info:info};
 }
 
+/* ---------- анализ кода ---------- */
+function codeSignals(raw){
+  if(raw.length<600)return [];
+  var lines=raw.split('\n'),avg=raw.length/Math.max(1,lines.length);
+  var defs=[['css','Типовой CSS ИИ-сайтов',.26],['str','Типовая структура страницы',.2],['ph','Шаблонные заглушки',.06]];
+  if(avg>250||(lines.length<12&&raw.length>3000))return defs.map(function(d){return {key:d[0],name:d[1],w:d[2],s:null,val:'код сжат в одну строку',note:'В минифицированном коде эти признаки не видны.'}});
+  function run(list){var f=[];list.forEach(function(c){var m=raw.match(c[1]);if(m&&m.length>=(c[2]||1))f.push(c[0])});return f}
+  var css=run([
+   ['сброс * {margin:0; padding:0; box-sizing}',/\*\s*\{[^}]*margin:\s*0[^}]*padding:\s*0[^}]*box-sizing:\s*border-box/gi],
+   ['типовые переменные --primary, --dark, --light…',/--(?:primary|secondary|accent|dark|light|gray|grey|white|black|text|bg|primary-dark|primary-color|secondary-color)\s*:/gi,3],
+   ['шрифты Segoe UI, Tahoma, Geneva…',/font-family:[^;]*(?:Segoe UI|Tahoma|Geneva|Verdana|BlinkMacSystemFont)/gi],
+   ['transition: all 0.3s',/transition:\s*all\s+0?\.\d+s/gi],
+   ['подъём при наведении translateY(-Npx)',/translateY\(-\d+px\)/gi],
+   ['мягкие тени rgba(0,0,0,0.1)',/box-shadow:\s*0\s+\d+px\s+\d+px\s+rgba\(0,\s*0,\s*0,\s*0?\.\d+\)/gi],
+   ['scroll-behavior: smooth',/scroll-behavior:\s*smooth/gi],
+   ['анимации fadeIn / slideIn / pulse',/@keyframes\s+(?:fadeIn\w*|slide\w*|pulse|bounce|float)/gi],
+   ['градиент 135deg',/linear-gradient\(\s*135deg/gi],
+   ['@media (max-width: 768px)',/@media\s*\(max-width:\s*(?:768|600|480|992)px\)/gi],
+   ['контейнер max-width 1100–1200px',/max-width:\s*1[12]00px/gi],
+   ['скругления 10, 12, 15 или 20px',/border-radius:\s*(?:10|12|15|20)px/gi]
+  ]);
+  var secNames=['hero','services|features','about','testimonials|reviews','contact','footer','cta','pricing','faq','gallery'],sec=0;
+  secNames.forEach(function(n){if(new RegExp('(?:class|id)="[^"]*\\b(?:'+n+')\\b','i').test(raw))sec++});
+  var str=run([
+   ['комментарии-разделы <!-- Hero -->, <!-- Footer -->',/<!--\s*(?:header|navigation|nav|hero|about|services|features|testimonials|pricing|contact|footer|cta|шапка|навигация|услуги|о нас|контакты|футер|подвал|отзывы|преимущества)[^>]*-->/gi,3],
+   ['CSS-комментарии по разделам',/\/\*\s*(?:header|hero|footer|reset|variables|navigation|nav|services|buttons?|responsive|container|шапка|подвал|услуги|адаптив)[^*]*\*\//gi,3],
+   ['эмодзи вместо иконок',/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,3],
+   ['alert() после отправки формы',/alert\(\s*['"`][^'"`]*(?:спасибо|заявк|отправлен|thank)/gi],
+   ['IntersectionObserver для анимаций',/IntersectionObserver/g],
+   ['плавная прокрутка скриптом',/scrollIntoView\([^)]*smooth/gi],
+   ['Font Awesome',/font-?awesome/gi],
+   ['Google Fonts: Inter/Poppins/Roboto…',/fonts\.googleapis\.com[^"']*(?:Inter|Poppins|Roboto|Montserrat|Open\+Sans)/gi],
+   ['© 20XX … Все права защищены',/©\s*20\d\d[^<]{0,80}(?:все права защищены|all rights reserved)/gi]
+  ]);
+  if(sec>=5)str.push('набор секций hero, services, testimonials, contact, footer… ('+sec+')');
+  if(/<style[\s>]/i.test(raw)&&/<script(?![^>]*\bsrc=)[^>]*>/i.test(raw)&&!/<link[^>]*rel=["']stylesheet["'][^>]*href=["'](?!https?:)/i.test(raw))str.push('весь сайт в одном файле');
+  var ph=run([
+   ['телефон-заглушка (+7 999…, 123-45-67)',/(?:\+7|8)\s*\(?(?:999|495|900|123|000)\)?[\s\d()-]{7,}|123-45-67|\b555-\d{2}-\d{2}/g],
+   ['example.com / «ваш город»',/example\.(?:com|ru)|yourcompany|your-?site|ваш(?:а|е|его)?\s+(?:город|компани|сайт)/gi],
+   ['адрес-заглушка (ул. Примерная, Ленина 1)',/ул\.\s*(?:Примерная|Центральная|Главная|Ленина,\s*\d{1,2}\b|Пушкина,\s*\d{1,2}\b)|Main Street/gi],
+   ['lorem ipsum',/lorem ipsum/gi],
+   ['стоковые картинки (unsplash, placeholder)',/unsplash\.com|picsum\.photos|placeholder\.com|placehold\.co|loremflickr|pexels\.com/gi]
+  ]);
+  function nt(f,none){return f.length?'Найдено: '+f.slice(0,8).join('; ')+(f.length>8?'…':'')+'.':none}
+  return [
+   {key:'css',name:defs[0][1],w:defs[0][2],s:(css.length-2)/6,val:css.length+' из 12 приёмов',note:nt(css,'Типовых приёмов, которые ИИ вставляет в CSS, не найдено.')},
+   {key:'str',name:defs[1][1],w:defs[1][2],s:(str.length-1)/5,val:str.length+' из 11 признаков',note:nt(str,'Типовых признаков разметки и скриптов не найдено.')},
+   {key:'ph',name:defs[2][1],w:defs[2][2],s:ph.length?.4+.3*ph.length:.3,val:ph.length+' из 5 видов',note:nt(ph,'Заглушек не найдено.')}
+  ];
+}
+
 /* ---------- анализ ---------- */
 function analyze(raw){
   var ex=extract(raw),text=ex.text,W=words(text),n=W.length;
@@ -237,7 +290,7 @@ function analyze(raw){
 
   // 6 длинные тире
   var dashes=(text.match(/\s[—–]\s/g)||[]).length,dr=dashes/n*1000;
-  add('dash','Тире',.05,dr/14,dashes+' шт.','Много длинных тире в тексте бывает у ИИ.');
+  add('dash','Тире',.05,dashes>=4?dr/14:dr/50,dashes+' шт.','Много длинных тире в тексте бывает у ИИ.');
 
   // 7 перечисления из трёх
   if(sents.length>=5){var tp=sents.filter(function(s){return /[\p{L}]+, [\p{L}]+,? (?:и|а также|или|and|or) [\p{L}]+/iu.test(s)}).length/sents.length;
@@ -255,11 +308,14 @@ function analyze(raw){
     if(aiB.length){s9=1;v9=aiB.map(function(b){return b.n}).join(', ');n9='В коде найдены следы ИИ-конструктора.'}
     else if(inf.tailwind&&inf.gradients>=3){s9=.6;v9='Tailwind и '+inf.gradients+' градиентов';n9='Типичная вёрстка, которую выдают ИИ-генераторы. Это слабый признак.'}
     else if(otherB.length){s9=.3;v9=otherB.map(function(b){return b.n}).join(', ');n9='Обычный конструктор или CMS, это не ИИ.'}
-    else{s9=.35;v9='следов нет';n9='Явных следов ИИ-генераторов в коде не найдено.'}
+    else{s9=null;v9='следов нет';n9='Явных следов ИИ-конструкторов в коде не найдено, признак не учитывается.'}
     add('gen','Следы генераторов в коде',.15,s9,v9,n9)}
 
+  if(ex.html){sigs.forEach(function(x){if(x.key!=='gen')x.w*=.55});codeSignals(raw).forEach(function(x){x.code=true;x.s=x.s==null?null:clamp(x.s,0,1);sigs.push(x)});sigs.sort(function(a,b){return (b.code?1:0)-(a.code?1:0)})}
   var used=sigs.filter(function(x){return x.s!=null}),tw=used.reduce(function(a,x){return a+x.w},0);
   var avg=used.reduce(function(a,x){return a+x.s*x.w},0)/tw;
+  var cc=sigs.filter(function(x){return x.code&&(x.key==='css'||x.key==='str')&&x.s!=null});
+  if(cc.length===2&&Math.min(cc[0].s,cc[1].s)>=.8)avg=Math.max(avg,.8);
   var p=1/(1+Math.exp(-7*(avg-0.48)))*100;
   var conf=clamp(n/100,.4,1);p=50+(p-50)*conf;
   var ai=Math.round(clamp(p,3,97));
@@ -343,6 +399,8 @@ $('srcBtn').addEventListener('click',function(){var u=normUrl($('url').value);if
 var AI_TXT='В современном мире цветы играют ключевую роль в создании особой атмосферы. Наш магазин предлагает широкий спектр букетов, которые подойдут для любого случая. Мы применяем индивидуальный подход к каждому клиенту и используем только высококачественные материалы. Стоит отметить, что свежесть цветов является неотъемлемой частью нашего сервиса. Кроме того, мы предлагаем инновационные решения для оформления праздников. Важно отметить, что доставка осуществляется быстро и надёжно. Каждый букет создаётся с вниманием к деталям. Каждый заказ обрабатывается с максимальной тщательностью. Каждый клиент получает комплексный подход и уникальные возможности. Мы ценим доверие каждого покупателя и стремимся предоставлять только лучшее. В заключение, выбирая наш магазин, вы выбираете качество, надёжность и комфорт.';
 var HU_TXT='Короче, вчера зашла в этот магазин на углу, просто за пакетом для рассады, а ушла с огромным букетом пионов. Продавщица, кстати, вообще не навязывалась, сказала только, что вот эти завтра раскроются, а те уже на третий день сдадутся. Я не поверила, но она оказалась права... Домой несла минут двадцать, на меня оборачивались! Заплатила 1800, это дороже, чем я хотела. Но стоят уже пятый день, и в комнате пахнет так, что муж спросил, не завели ли мы сад. А ещё забыла сказать про пакет для рассады: его я так и не купила, представляете? Мне кажется, возьму ещё на выходных, если останутся.';
 $('exAi').addEventListener('click',function(){$('src').value=AI_TXT;syncText();setMsg('Вставлен пример текста. Нажмите «Проверить».',true)});
+var AI_CODE=['<!DOCTYPE html>','<html lang="ru">','<head>','<meta charset="UTF-8">','<title>ШиноМастер — Шиномонтаж 24/7</title>','<style>','  * { margin: 0; padding: 0; box-sizing: border-box; }','  :root { --primary: #ff6b00; --primary-dark: #e05e00; --dark: #1a1a1a; --gray: #666; --light: #f5f5f5; --white: #ffffff; }','  html { scroll-behavior: smooth; }','  body { font-family: \'Segoe UI\', Tahoma, Geneva, Verdana, sans-serif; color: var(--dark); line-height: 1.6; }','  /* Header */','  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }','  /* Hero */','  .hero { background: linear-gradient(135deg, var(--dark), #333); color: var(--white); padding: 120px 0; }','  /* Buttons */','  .btn { background: var(--primary); padding: 14px 32px; border-radius: 10px; transition: all 0.3s ease; }','  .btn:hover { transform: translateY(-3px); box-shadow: 0 5px 20px rgba(0,0,0,0.2); }','  .service-card { box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 12px; transition: all 0.3s ease; }','  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; } }','  /* Responsive */','  @media (max-width: 768px) { .hero { padding: 60px 0; } }','</style>','</head>','<body>','<!-- Header -->','<header><div class="container"><h2>🔧 ШиноМастер</h2><nav><a href="#services">Услуги</a> <a href="#contact">Контакты</a></nav></div></header>','<!-- Hero Section -->','<section class="hero"><div class="container"><h1>Быстро, качественно, надёжно: шиномонтаж 24/7</h1><p>Профессиональный подход к каждому автомобилю. Опытные мастера и современное оборудование.</p><a class="btn" href="#contact">Оставьте заявку</a></div></section>','<!-- Services -->','<section id="services" class="services"><div class="container"><h2>Наши услуги</h2><div class="service-card"><h3>🚗 Замена шин</h3><p>Быстрая и аккуратная замена шин любого размера по доступным ценам.</p></div><div class="service-card"><h3>⚡ Балансировка</h3><p>Точная балансировка колёс на современном оборудовании.</p></div></div></section>','<!-- Testimonials -->','<section class="testimonials"><div class="container"><h2>Отзывы наших клиентов</h2><p>Более 10 лет опыта и тысячи довольных клиентов.</p></div></section>','<!-- Contact -->','<section id="contact" class="contact"><div class="container"><h2>Свяжитесь с нами</h2><p>Телефон: +7 (999) 123-45-67, ул. Примерная, 1</p><form id="f"><input placeholder="Ваше имя"><button class="btn">Отправить</button></form></div></section>','<!-- Footer -->','<footer class="footer"><p>© 2025 ШиноМастер. Все права защищены.</p></footer>','<scr'+'ipt>','  document.getElementById(\'f\').addEventListener(\'submit\', function(e){ e.preventDefault(); alert(\'Спасибо за заявку! Мы свяжемся с вами.\'); });','  const obs = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting) x.target.style.animation = \'fadeInUp 0.6s\'; }); });','</scr'+'ipt>','</body>','</html>'].join('\n');
+$('exCode').addEventListener('click',function(){$('src').value=AI_CODE;syncText();setMsg('Вставлен пример кода сайта. Нажмите «Проверить».',true)});
 $('exHu').addEventListener('click',function(){$('src').value=HU_TXT;syncText();setMsg('Вставлен пример текста. Нажмите «Проверить».',true)});
 $('clear').addEventListener('click',function(){$('src').value='';$('url').value='';syncUrl();syncText();setMsg('');$('result').hidden=true;$('result').textContent=''});
 $('go').addEventListener('click',function(){
