@@ -1,0 +1,363 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>AI-detective</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: одна колонка, уютные мягкие карточки. Слева ИИ (коралл), справа человек (шалфей). */
+:root{
+  --bg:#f3f5f0; --surface:#fffffd; --fg:#27322c; --muted:#67756c; --line:#dde4da;
+  --human:#4f9d7b; --ai:#e0805f; --btn:#35785a; --btn-fg:#ffffff; --soft:#eaf0e6; --mark:#ffe3d6;
+  --font:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1a201d; --surface:#232b27; --fg:#e8eee9; --muted:#9aa9a0; --line:#35403a;
+    --human:#6cc29d; --ai:#f0997c; --btn:#62b894; --btn-fg:#10201a; --soft:#2b352f; --mark:#5a3a2e; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1a201d; --surface:#232b27; --fg:#e8eee9; --muted:#9aa9a0; --line:#35403a;
+  --human:#6cc29d; --ai:#f0997c; --btn:#62b894; --btn-fg:#10201a; --soft:#2b352f; --mark:#5a3a2e; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--font);margin:0;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:14px}
+.logo{width:48px;height:48px;border-radius:16px;background:var(--soft);display:grid;place-items:center;flex:none}
+h1{font-size:1.7rem;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h1 small{font-size:.72rem;font-weight:800;letter-spacing:.12em;color:var(--human);margin-left:8px;vertical-align:middle}
+.lead{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+label,.lbl{font-weight:700;font-size:.9rem}
+input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px}
+textarea{resize:vertical;min-height:170px;line-height:1.45;font-size:.95rem}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a.btn:focus-visible,summary:focus-visible{outline:3px solid var(--human);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn,button{font:inherit;font-weight:700;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:42px}
+.btn:hover,button:hover{border-color:var(--human)}
+.primary{background:var(--btn);color:var(--btn-fg);border-color:var(--btn);padding:10px 24px}
+.primary:hover{filter:brightness(1.07);border-color:var(--btn)}
+[aria-disabled="true"],button:disabled{opacity:.45;pointer-events:none}
+.hint{color:var(--muted);font-size:.86rem;margin:0}
+details{background:var(--bg);border-radius:14px;padding:10px 14px}
+summary{cursor:pointer;font-weight:700;font-size:.92rem}
+details ol{margin:8px 0 2px;padding-left:20px;color:var(--muted);font-size:.9rem;display:flex;flex-direction:column;gap:4px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.84rem;color:var(--muted)}
+.chip{background:var(--soft);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.8rem;color:var(--fg)}
+#msg{min-height:1.3em;font-size:.9rem;font-weight:700;color:var(--ai);margin:0}
+.scoreRow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.num{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.num b{font-size:clamp(2.2rem,9vw,3.4rem)}
+.num span{display:block;font-size:.85rem;letter-spacing:.08em;margin-bottom:4px}
+.num.ai{color:var(--ai)} .num.hu{color:var(--human);text-align:right}
+.bar{height:18px;border-radius:999px;background:var(--human);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--ai);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1);border-radius:999px 0 0 999px}
+h2{font-size:1.25rem;margin:4px 0 0;font-weight:800}
+h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 0 0;font-weight:800}
+.sigs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,170px);gap:6px 16px;align-items:center}
+.sig .n{font-weight:700;font-size:.95rem}
+.sig .d{grid-column:1;color:var(--muted);font-size:.84rem}
+.sig .g{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.mini{width:100%;height:8px;background:var(--soft);border-radius:999px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--ai);border-radius:999px}
+.sig .v{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.sig.na .n,.sig.na .v{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .chip{background:var(--mark)}
+.hl{white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;background:var(--bg);border-radius:14px;padding:12px 14px;font-size:.92rem}
+.hl mark{background:var(--mark);color:inherit;border-radius:5px;padding:0 3px}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;font-size:.92rem}
+.hist .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.hist .p{font-weight:800;font-variant-numeric:tabular-nums}
+.hist .w{grid-column:1/-1;color:var(--muted);font-size:.78rem}
+[hidden]{display:none!important}
+@media (max-width:520px){.sig{grid-template-columns:1fr}.sig .g{grid-column:1;grid-row:auto;align-items:stretch}.card{padding:16px}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--human)" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    </div>
+    <div>
+      <h1>AI-detective<small>AID</small></h1>
+      <p class="lead">Оценивает, писал ли страницу ИИ, и показывает, из чего сложился процент.</p>
+    </div>
+  </header>
+
+  <section class="card" aria-label="Что проверяем">
+    <div>
+      <label for="url">Ссылка на сайт</label>
+      <input id="url" type="url" inputmode="url" placeholder="https://example.ru" autocomplete="off">
+    </div>
+    <div class="row">
+      <a class="btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Открыть сайт</a>
+      <button id="srcBtn" type="button" disabled>Скопировать ссылку на код</button>
+    </div>
+    <p class="hint">Браузер не разрешает странице скачивать чужие сайты. Откройте сайт, скопируйте текст или код страницы и вставьте ниже. Ссылка нужна только для подписи в истории.</p>
+    <details>
+      <summary>Как скопировать текст или код страницы</summary>
+      <ol>
+        <li>Нажмите «Скопировать ссылку на код», вставьте её в адресную строку Chrome и откройте. Появится исходный код страницы.</li>
+        <li>Выделите всё (Ctrl+A на компьютере, на телефоне долгое нажатие и «Выбрать всё») и скопируйте.</li>
+        <li>Или просто выделите и скопируйте видимый текст самого сайта.</li>
+        <li>Вставьте в поле ниже и нажмите «Проверить». Код или обычный текст определяются сами.</li>
+      </ol>
+    </details>
+    <div>
+      <label for="src">Текст или код страницы</label>
+      <textarea id="src" placeholder="Вставьте сюда текст сайта или HTML-код…"></textarea>
+    </div>
+    <div class="meta"><span id="count">0 слов</span><span class="chip" id="kind" hidden></span></div>
+    <div class="row">
+      <button class="primary" id="go" type="button">Проверить</button>
+      <button id="exAi" type="button">Пример: ИИ</button>
+      <button id="exHu" type="button">Пример: человек</button>
+      <button id="clear" type="button">Очистить</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+
+  <section class="card" id="result" aria-live="polite" hidden></section>
+
+  <section class="card" id="histCard" hidden>
+    <div class="row" style="justify-content:space-between"><span class="lbl">Последние проверки</span><button id="histClear" type="button">Очистить историю</button></div>
+    <ul class="hist" id="hist"></ul>
+  </section>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function h(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function mean(a){return a.reduce(function(s,x){return s+x},0)/a.length}
+function cv(a){var m=mean(a);if(!m)return 0;var v=mean(a.map(function(x){return (x-m)*(x-m)}));return Math.sqrt(v)/m}
+function words(s){return s.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)||[]}
+
+/* ---------- словари ---------- */
+var P=[
+ ['в современном мире',2],['в наше время',1],['стоит отметить',2],['важно отметить',2],['следует отметить',2],['необходимо отметить',2],
+ ['в заключение',2],['подводя итог',2],['играет (?:важную|ключевую|значительную|огромную) роль',2],['широк(?:ий|ого|им|ом) спектр\\p{L}*',2],
+ ['не только[^.!?]{3,80}?но и',1],['в динамично развивающ\\p{L}*',2],['в мире, где',2],['погрузитесь',2],['раскройте (?:свой )?потенциал',2],
+ ['бесшовн\\p{L}*',2],['комплексн\\p{L}* подход\\p{L}*',2],['индивидуальн\\p{L}* подход\\p{L}*',2],['инновационн\\p{L}* решени\\p{L}*',2],
+ ['передов\\p{L}* технологи\\p{L}*',2],['открывает (?:новые )?возможности',2],['ключев\\p{L}* аспект\\p{L}*',2],
+ ['является (?:неотъемлемой|важной|ключевой|одним из)',2],['неотъемлем\\p{L}* част\\p{L}*',2],['на сегодняшний день',1],
+ ['высококачественн\\p{L}*',1],['уникальн\\p{L}* возможност\\p{L}*',2],['эффективн\\p{L}* решени\\p{L}*',1],['максимальн\\p{L}* комфорт\\p{L}*',2],
+ ['идеальн\\p{L}* (?:выбор|решение)',1],['с вниманием к деталям',2],['максимальн\\p{L}* тщательност\\p{L}*',2],['кроме того',1],['более того',1],
+ ['как языков\\p{L}* модель',6],['конечно! вот',6],['надеюсь, это поможет',6],['давайте разберём\\p{L}*',2],['давайте разберем\\p{L}*',2],
+ ['delve\\p{L}*',2],['tapestry',3],['in today\'s (?:fast-paced|digital|ever-evolving|modern)[^.]{0,20}',2],['it(?:\'s| is) (?:important|worth) (?:to note|noting)',2],
+ ['in conclusion',2],['plays? an? (?:crucial|vital|key|pivotal|significant) role',2],['ever-evolving',2],['seamless(?:ly)?',1],['leverag(?:e|es|ing)',1],
+ ['unlock(?:ing)? the (?:power|potential)',2],['elevate[sd]?',1],['cutting-edge',1],['game-changer',2],['robust',1],['landscape of',2],['embark on',2],
+ ['a testament to',2],['holistic',1],['realm of',2],['look no further',2],['dive into',1],['streamline[sd]?',1],['empower(?:s|ing)?',1],
+ ['as an ai language model',6],['certainly! here',6],['i hope this helps',6],['\\[insert [^\\]]{1,30}\\]',4]
+].map(function(p){return {src:p[0],w:p[1],re:new RegExp('(^|[^\\p{L}\\p{N}])('+p[0]+')','giu')}});
+
+var HUMAN_RE=/(^|[^\p{L}\p{N}])(я|мне|меня|мной|мой|моя|моё|мои|мою|i|me|my|короче|блин|типа|ну|кстати|вообще|реально|кароч|ладно|хах\p{L}*|ааа+|lol|btw|honestly|ugh|gonna|kinda)(?![\p{L}\p{N}])/giu;
+
+var BUILDERS=[
+ {n:'Lovable',ai:true,re:/data-lov-id|lovable\.(?:dev|app)|gptengineer/i},
+ {n:'v0 (Vercel)',ai:true,re:/v0\.dev|v0-generated|data-v0-t/i},
+ {n:'Bolt',ai:true,re:/bolt\.new|stackblitz/i},
+ {n:'Base44',ai:true,re:/base44/i},
+ {n:'Readdy',ai:true,re:/readdy\.ai/i},
+ {n:'10Web / Durable (ИИ-конструктор)',ai:true,re:/10web|durable\.co/i},
+ {n:'пометка «generated by AI»',ai:true,re:/generated (?:by|with) (?:ai|chatgpt|gpt|claude|gemini)|created (?:by|with) (?:ai|chatgpt|claude)/i},
+ {n:'Tilda',ai:false,re:/tildacdn|tilda\.ws/i},
+ {n:'Wix',ai:false,re:/wixstatic|wix\.com/i},
+ {n:'WordPress',ai:false,re:/wp-content|wp-includes/i},
+ {n:'Webflow',ai:false,re:/webflow/i},
+ {n:'Framer',ai:false,re:/framerusercontent|framer\.com/i},
+ {n:'Shopify',ai:false,re:/cdn\.shopify|shopify/i},
+ {n:'Squarespace',ai:false,re:/squarespace/i}
+];
+
+/* ---------- разбор ввода ---------- */
+function looksHtml(s){return /<\s*(?:!doctype|html|head|body|div|p|span|section|meta|main|header)\b/i.test(s)}
+function extract(raw){
+  if(!looksHtml(raw)){
+    var pl=raw.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+    return {html:false,text:pl.join('\n'),paras:pl,info:null};
+  }
+  var doc=new DOMParser().parseFromString(raw,'text/html');
+  var gen=doc.querySelector('meta[name="generator" i]');
+  var info={generator:gen?gen.getAttribute('content'):'',builders:[],tailwind:false,gradients:0};
+  BUILDERS.forEach(function(b){if(b.re.test(raw)||(info.generator&&b.re.test(info.generator)))info.builders.push(b)});
+  if(info.generator&&/\bai\b|gpt|claude/i.test(info.generator)&&!info.builders.some(function(b){return b.ai}))info.builders.push({n:'генератор: '+info.generator,ai:true});
+  info.tailwind=/class="[^"]*\b(?:flex|grid|px-\d|py-\d|text-(?:sm|lg|xl)|rounded-(?:lg|xl|2xl))\b/.test(raw);
+  info.gradients=(raw.match(/\b(?:bg-gradient-to-\w+|from-(?:purple|violet|indigo|blue)-\d+|to-(?:pink|purple|blue)-\d+)\b/g)||[]).length;
+  doc.querySelectorAll('script,style,noscript,svg,template,iframe').forEach(function(n){n.remove()});
+  var els=doc.body?doc.body.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,blockquote,figcaption,td,dd'):[];
+  var paras=[],prev='';
+  Array.prototype.forEach.call(els,function(e){var t=e.textContent.replace(/\s+/g,' ').trim();if(t&&t!==prev){paras.push(t);prev=t}});
+  if(words(paras.join(' ')).length<40&&doc.body){paras=doc.body.textContent.split(/\n+/).map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean)}
+  return {html:true,text:paras.join('\n'),paras:paras,info:info};
+}
+
+/* ---------- анализ ---------- */
+function analyze(raw){
+  var ex=extract(raw),text=ex.text,W=words(text),n=W.length;
+  if(n<40)return {error:'Нужно хотя бы 40 слов, сейчас '+n+'. Вставьте побольше текста или код страницы целиком.'};
+  var low=W.map(function(x){return x.toLowerCase()});
+  var pool=ex.paras.filter(function(p){return words(p).length>=6});
+  var sents=[];pool.forEach(function(p){p.split(/(?<=[.!?…])\s+/).forEach(function(s){if(words(s).length>=3)sents.push(s)})});
+  var sigs=[];
+  function add(key,name,w,s,val,note){sigs.push({key:key,name:name,w:w,s:s==null?null:clamp(s,0,1),val:val,note:note})}
+
+  // 1 вариативность длины предложений
+  if(sents.length>=5){var lens=sents.map(function(s){return words(s).length});var c=cv(lens);
+    add('burst','Ритм предложений',.20,(0.75-c)/0.4,'разброс '+c.toFixed(2)+' ('+sents.length+' предл.)','Люди пишут то коротко, то длинно. У ИИ длина предложений ровнее.')}
+  else add('burst','Ритм предложений',.20,null,'мало предложений','Нужно хотя бы 5 полных предложений.');
+
+  // 2 ИИ-клише
+  var hits=[],wsum=0,found={};
+  P.forEach(function(p){p.re.lastIndex=0;var m;while((m=p.re.exec(text))){var st=m.index+m[1].length,t=m[2];
+    hits.push({s:st,e:st+t.length});wsum+=p.w;var k=t.toLowerCase();found[k]=(found[k]||0)+1;if(m[0].length===0)p.re.lastIndex++}});
+  var rate=wsum/n*1000;
+  add('phr','Штампы и ИИ-обороты',.28,rate/7,hits.length+' найдено','Фразы вроде «стоит отметить», «широкий спектр», «delve», «seamless».');
+
+  // 3 одинаковые начала предложений
+  if(sents.length>=8){var cnt={},top=0;sents.forEach(function(s){var f=(words(s)[0]||'').toLowerCase();cnt[f]=(cnt[f]||0)+1;if(cnt[f]>top)top=cnt[f]});
+    var share=top/sents.length;add('start','Одинаковые начала',.10,(share-0.07)/0.18,Math.round(share*100)+'% на одно слово','ИИ любит начинать предложения одинаково.')}
+  else add('start','Одинаковые начала',.10,null,'мало предложений','Нужно хотя бы 8 предложений.');
+
+  // 4 повторяющиеся тройки слов
+  var tri={},rep=0;for(var i=0;i<low.length-2;i++){var k3=low[i]+' '+low[i+1]+' '+low[i+2];tri[k3]=(tri[k3]||0)+1;if(tri[k3]>1)rep++}
+  var tr=rep/Math.max(1,low.length-2);
+  add('tri','Повторы оборотов',.08,tr/0.06,(tr*100).toFixed(1)+'% троек слов','Одни и те же сочетания слов повторяются чаще, чем у человека.');
+
+  // 5 единообразие абзацев
+  var pl=ex.paras.map(function(p){return words(p).length}).filter(function(x){return x>=8});
+  if(pl.length>=4){var pc=cv(pl);add('para','Одинаковые абзацы',.05,(0.7-pc)/0.4,'разброс '+pc.toFixed(2),'Абзацы одинаковой длины выглядят шаблонно.')}
+  else add('para','Одинаковые абзацы',.05,null,'мало абзацев','Нужно хотя бы 4 абзаца.');
+
+  // 6 длинные тире
+  var dashes=(text.match(/\s[—–]\s/g)||[]).length,dr=dashes/n*1000;
+  add('dash','Тире',.05,dr/14,dashes+' шт.','Много длинных тире в тексте бывает у ИИ.');
+
+  // 7 перечисления из трёх
+  if(sents.length>=5){var tp=sents.filter(function(s){return /[\p{L}]+, [\p{L}]+,? (?:и|а также|или|and|or) [\p{L}]+/iu.test(s)}).length/sents.length;
+    add('trip','Перечисления по три',.05,tp/0.35,Math.round(tp*100)+'% предложений','«А, Б и В» в каждом втором предложении типично для ИИ.')}
+  else add('trip','Перечисления по три',.05,null,'мало предложений','');
+
+  // 8 человеческие приметы
+  var hm=(text.match(HUMAN_RE)||[]).length,ell=(text.match(/\.\.\.|…/g)||[]).length,ex2=(text.match(/!/g)||[]).length,q=(text.match(/\?/g)||[]).length;
+  var hr=(hm+ell*3+ex2*.5+q*.5)/n*1000;
+  add('hum','Живая речь',.17,1-hr/30,hm+' слов от первого лица и разговорных','Слова «я», «мне», «короче», многоточия, вопросы и восклицания говорят в пользу человека.');
+
+  // 9 следы генераторов
+  if(ex.html){var inf=ex.info,aiB=inf.builders.filter(function(b){return b.ai}),otherB=inf.builders.filter(function(b){return !b.ai});
+    var s9,v9,n9;
+    if(aiB.length){s9=1;v9=aiB.map(function(b){return b.n}).join(', ');n9='В коде найдены следы ИИ-конструктора.'}
+    else if(inf.tailwind&&inf.gradients>=3){s9=.6;v9='Tailwind и '+inf.gradients+' градиентов';n9='Типичная вёрстка, которую выдают ИИ-генераторы. Это слабый признак.'}
+    else if(otherB.length){s9=.3;v9=otherB.map(function(b){return b.n}).join(', ');n9='Обычный конструктор или CMS, это не ИИ.'}
+    else{s9=.35;v9='следов нет';n9='Явных следов ИИ-генераторов в коде не найдено.'}
+    add('gen','Следы генераторов в коде',.15,s9,v9,n9)}
+
+  var used=sigs.filter(function(x){return x.s!=null}),tw=used.reduce(function(a,x){return a+x.w},0);
+  var avg=used.reduce(function(a,x){return a+x.s*x.w},0)/tw;
+  var p=1/(1+Math.exp(-7*(avg-0.48)))*100;
+  var conf=clamp(n/100,.4,1);p=50+(p-50)*conf;
+  var ai=Math.round(clamp(p,3,97));
+  var rel=n<100?['низкая','Текста мало, оценка сжата к середине.']:n<300?['средняя','Текста хватает для грубой оценки.']:['хорошая','Текста достаточно для устойчивой оценки.'];
+  // подсветка
+  hits.sort(function(a,b){return a.s-b.s});var merged=[];hits.forEach(function(x){var l=merged[merged.length-1];if(l&&x.s<=l.e){l.e=Math.max(l.e,x.e)}else merged.push({s:x.s,e:x.e})});
+  var phrases=Object.keys(found).map(function(k){return [k,found[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,12);
+  return {ai:ai,human:100-ai,words:n,sentences:sents.length,html:ex.html,info:ex.info,sigs:sigs,rel:rel,text:text,marks:merged,phrases:phrases};
+}
+
+/* ---------- вывод ---------- */
+function verdict(a){return a>=75?'Скорее всего, писал ИИ':a>=55?'Похоже на ИИ, но есть сомнения':a>45?'Определить не удаётся':a>25?'Скорее, писал человек':'Похоже, писал человек'}
+function render(r,label){
+  var box=$('result');box.textContent='';
+  var row=h('div','scoreRow');
+  var a=h('div','num ai');a.appendChild(h('span',null,'AI'));a.appendChild(h('b',null,r.ai+'%'));
+  var b=h('div','num hu');b.appendChild(h('span',null,'HUMAN'));b.appendChild(h('b',null,r.human+'%'));
+  row.appendChild(a);row.appendChild(b);box.appendChild(row);
+  var bar=h('div','bar');bar.setAttribute('role','img');bar.setAttribute('aria-label','ИИ '+r.ai+'%, человек '+r.human+'%');
+  var fill=h('i');bar.appendChild(fill);box.appendChild(bar);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){fill.style.width=r.ai+'%'})});
+  box.appendChild(h('h2',null,verdict(r.ai)));
+  var info=(label?label+' · ':'')+r.words+' слов'+(r.sentences?', '+r.sentences+' предложений':'')+' · '+(r.html?'HTML-код':'обычный текст')+' · надёжность: '+r.rel[0];
+  box.appendChild(h('p','hint',info));
+  box.appendChild(h('p','hint',r.rel[1]+' Это оценка по признакам, а не доказательство.'));
+  box.appendChild(h('h3',null,'Из чего сложился результат'));
+  var ul=h('ul','sigs');
+  r.sigs.forEach(function(s){
+    var li=h('li','sig'+(s.s==null?' na':''));
+    li.appendChild(h('div','n',s.name));
+    if(s.note)li.appendChild(h('div','d',s.note));
+    var g=h('div','g');var mini=h('div','mini');var mi=h('i');mini.appendChild(mi);
+    if(s.s!=null)mi.style.width=Math.round(s.s*100)+'%';
+    g.appendChild(mini);g.appendChild(h('div','v',s.s==null?s.val:s.val+' · '+Math.round(s.s*100)+'% к ИИ'));
+    li.appendChild(g);ul.appendChild(li)});
+  box.appendChild(ul);
+  if(r.phrases.length){box.appendChild(h('h3',null,'Найденные ИИ-фразы'));
+    var ch=h('div','chips');r.phrases.forEach(function(p){ch.appendChild(h('span','chip',p[0]+(p[1]>1?' ×'+p[1]:'')))});box.appendChild(ch)}
+  box.appendChild(h('h3',null,'Текст с подсветкой'));
+  var hl=h('div','hl');var LIM=6000,t=r.text,pos=0;
+  r.marks.forEach(function(m){if(m.s>=LIM)return;hl.appendChild(document.createTextNode(t.slice(pos,m.s)));var mk=h('mark',null,t.slice(m.s,Math.min(m.e,LIM)));hl.appendChild(mk);pos=Math.min(m.e,LIM)});
+  hl.appendChild(document.createTextNode(t.slice(pos,LIM)+(t.length>LIM?'…':'')));
+  box.appendChild(hl);
+  var rr=h('div','row');var cp=h('button',null,'Скопировать отчёт');cp.type='button';rr.appendChild(cp);box.appendChild(rr);
+  var fb=h('textarea');fb.readOnly=true;fb.hidden=true;fb.rows=6;fb.id='repBox';box.appendChild(fb);
+  var rep='AI-detective: ИИ '+r.ai+'% / человек '+r.human+'%\n'+verdict(r.ai)+'\n'+(label?label+'\n':'')+r.words+' слов, надёжность: '+r.rel[0]+'\n\n'+r.sigs.map(function(s){return '• '+s.name+': '+(s.s==null?s.val:s.val+' ('+Math.round(s.s*100)+'% к ИИ)')}).join('\n');
+  cp.addEventListener('click',function(){
+    function fallback(){fb.hidden=false;fb.value=rep;fb.focus();fb.select();setMsg('Отчёт выделен, скопируйте его вручную.',false)}
+    try{navigator.clipboard.writeText(rep).then(function(){cp.textContent='Скопировано';setTimeout(function(){cp.textContent='Скопировать отчёт'},1800)},fallback)}catch(e){fallback()}
+  });
+  box.hidden=false;
+}
+
+/* ---------- история ---------- */
+var HK='aid-history-v1';
+function loadH(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return []}}
+function saveH(a){try{localStorage.setItem(HK,JSON.stringify(a))}catch(e){}}
+var session=loadH();
+function drawH(){
+  var ul=$('hist');ul.textContent='';
+  session.forEach(function(x){
+    var li=h('li');li.appendChild(h('span','t',x.label));li.appendChild(h('span','p','AI '+x.ai+'%'));
+    li.appendChild(h('span','w',new Date(x.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+verdict(x.ai)));
+    ul.appendChild(li)});
+  $('histCard').hidden=!session.length;
+}
+
+/* ---------- интерфейс ---------- */
+function setMsg(t,ok){var m=$('msg');m.textContent=t||'';m.style.color=ok?'var(--human)':'var(--ai)'}
+function normUrl(v){v=v.trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v='https://'+v;try{var u=new URL(v);return u.hostname.indexOf('.')>0?u:null}catch(e){return null}}
+function syncUrl(){var u=normUrl($('url').value),o=$('openBtn');
+  o.setAttribute('aria-disabled',u?'false':'true');o.href=u?u.href:'#';$('srcBtn').disabled=!u}
+function syncText(){var v=$('src').value,n=words(v).length;$('count').textContent=n+' '+(n%10===1&&n%100!==11?'слово':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'слова':'слов');
+  var k=$('kind');if(v.trim().length>20){k.hidden=false;k.textContent=looksHtml(v)?'Распознан HTML-код':'Распознан обычный текст'}else k.hidden=true}
+$('url').addEventListener('input',syncUrl);
+$('src').addEventListener('input',syncText);
+$('openBtn').addEventListener('click',function(e){if(this.getAttribute('aria-disabled')==='true')e.preventDefault()});
+$('srcBtn').addEventListener('click',function(){var u=normUrl($('url').value);if(!u)return;var t='view-source:'+u.href,b=this;
+  function ok(){b.textContent='Ссылка скопирована';setTimeout(function(){b.textContent='Скопировать ссылку на код'},1800)}
+  try{navigator.clipboard.writeText(t).then(ok,function(){setMsg('Не удалось скопировать. Допишите view-source: перед адресом вручную.',false)})}catch(e){setMsg('Не удалось скопировать. Допишите view-source: перед адресом вручную.',false)}});
+var AI_TXT='В современном мире цветы играют ключевую роль в создании особой атмосферы. Наш магазин предлагает широкий спектр букетов, которые подойдут для любого случая. Мы применяем индивидуальный подход к каждому клиенту и используем только высококачественные материалы. Стоит отметить, что свежесть цветов является неотъемлемой частью нашего сервиса. Кроме того, мы предлагаем инновационные решения для оформления праздников. Важно отметить, что доставка осуществляется быстро и надёжно. Каждый букет создаётся с вниманием к деталям. Каждый заказ обрабатывается с максимальной тщательностью. Каждый клиент получает комплексный подход и уникальные возможности. Мы ценим доверие каждого покупателя и стремимся предоставлять только лучшее. В заключение, выбирая наш магазин, вы выбираете качество, надёжность и комфорт.';
+var HU_TXT='Короче, вчера зашла в этот магазин на углу, просто за пакетом для рассады, а ушла с огромным букетом пионов. Продавщица, кстати, вообще не навязывалась, сказала только, что вот эти завтра раскроются, а те уже на третий день сдадутся. Я не поверила, но она оказалась права... Домой несла минут двадцать, на меня оборачивались! Заплатила 1800, это дороже, чем я хотела. Но стоят уже пятый день, и в комнате пахнет так, что муж спросил, не завели ли мы сад. А ещё забыла сказать про пакет для рассады: его я так и не купила, представляете? Мне кажется, возьму ещё на выходных, если останутся.';
+$('exAi').addEventListener('click',function(){$('src').value=AI_TXT;syncText();setMsg('Вставлен пример текста. Нажмите «Проверить».',true)});
+$('exHu').addEventListener('click',function(){$('src').value=HU_TXT;syncText();setMsg('Вставлен пример текста. Нажмите «Проверить».',true)});
+$('clear').addEventListener('click',function(){$('src').value='';$('url').value='';syncUrl();syncText();setMsg('');$('result').hidden=true;$('result').textContent=''});
+$('go').addEventListener('click',function(){
+  var raw=$('src').value;if(!raw.trim()){setMsg('Сначала вставьте текст или код страницы.',false);$('src').focus();return}
+  var r;try{r=analyze(raw)}catch(e){setMsg('Не удалось разобрать вставленное. Попробуйте вставить только текст.',false);return}
+  if(r.error){setMsg(r.error,false);return}
+  setMsg('');
+  var u=normUrl($('url').value),label=u?u.hostname.replace(/^www\./,''):'';
+  render(r,label);
+  session.unshift({label:label||(r.text.slice(0,32).replace(/\s+/g,' ')+'…'),ai:r.ai,t:Date.now()});session=session.slice(0,8);saveH(session);drawH();
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('histClear').addEventListener('click',function(){session=[];saveH(session);drawH()});
+syncUrl();syncText();drawH();
+})();
+</script>
+
+</body></html>
