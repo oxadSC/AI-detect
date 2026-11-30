@@ -1,135 +1,212 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
 <title>AI-detective</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
 <style>
-/* Layout: одна колонка, уютные мягкие карточки. Слева ИИ (коралл), справа человек (шалфей). */
+/* Тёмное приложение: почти чёрный фон, карточки с крупным скруглением, тёплый белый как единственный акцент, моно-ные слайдеры. */
 :root{
-  --bg:#f3f5f0; --surface:#fffffd; --fg:#27322c; --muted:#67756c; --line:#dde4da;
-  --human:#4f9d7b; --ai:#e0805f; --btn:#35785a; --btn-fg:#ffffff; --soft:#eaf0e6; --mark:#ffe3d6;
-  --font:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#1a201d; --surface:#232b27; --fg:#e8eee9; --muted:#9aa9a0; --line:#35403a;
-    --human:#6cc29d; --ai:#f0997c; --btn:#62b894; --btn-fg:#10201a; --soft:#2b352f; --mark:#5a3a2e; color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#1a201d; --surface:#232b27; --fg:#e8eee9; --muted:#9aa9a0; --line:#35403a;
-  --human:#6cc29d; --ai:#f0997c; --btn:#62b894; --btn-fg:#10201a; --soft:#2b352f; --mark:#5a3a2e; color-scheme:dark;
+  --bg:#111113; --surface:#1a1a1d; --surface2:#242428; --fg:#f0efea; --muted:#9b9ba2; --line:#2c2c31;
+  --ai:#ff8f7e; --human:#7fd39a; --warn:#e3b341; --btn:#efeee9; --btn-fg:#111113; --soft:#242428; --mark:#4b3f12; --mark-fg:#f5e7a8; --scrim:rgba(0,0,0,.66);
+  --font:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--font);margin:0;
-  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-header{display:flex;align-items:center;gap:14px}
-.logo{width:48px;height:48px;border-radius:16px;background:var(--soft);display:grid;place-items:center;flex:none}
-h1{font-size:1.7rem;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
-h1 small{font-size:.72rem;font-weight:800;letter-spacing:.12em;color:var(--human);margin-left:8px;vertical-align:middle}
-.lead{margin:2px 0 0;color:var(--muted);font-size:.95rem}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
-label,.lbl{font-weight:700;font-size:.9rem}
-input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px}
-textarea{resize:vertical;min-height:170px;line-height:1.45;font-size:.95rem}
-input:focus-visible,textarea:focus-visible,button:focus-visible,a.btn:focus-visible,summary:focus-visible{outline:3px solid var(--human);outline-offset:2px}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);margin:0;-webkit-font-smoothing:antialiased;
+  padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 4px 4px}
+h1{font-size:2.6rem;line-height:1;margin:0;font-weight:800;letter-spacing:-.02em}
+.lead{margin:6px 0 0;color:var(--muted);font-size:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.status{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.95rem}
+.dot{width:12px;height:12px;border-radius:50%;background:#3a3a40;flex:none;transition:background .2s}
+.dot.scan{background:var(--fg);animation:pulse 1s ease-in-out infinite}
+.dot.done{background:var(--human)}
+@keyframes pulse{50%{opacity:.35}}
+.field{display:flex;flex-direction:column;gap:10px;min-width:0}
+label,.lbl{font-weight:500;font-size:1rem;color:var(--muted)}
+.opt{font-weight:400;margin-left:6px;font-size:.88rem}
+input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+input::placeholder,textarea::placeholder{color:#74747b}
+input[aria-invalid="true"]{border-color:var(--ai)}
+input:focus,textarea:focus{outline:none;border-color:var(--fg)}
+textarea{resize:vertical;min-height:190px;font:.82rem/1.55 var(--mono);display:block}
+button:focus-visible,a.btn:focus-visible,.sigBtn:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn,button{font:inherit;font-weight:700;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:42px}
-.btn:hover,button:hover{border-color:var(--human)}
-.primary{background:var(--btn);color:var(--btn-fg);border-color:var(--btn);padding:10px 24px}
-.primary:hover{filter:brightness(1.07);border-color:var(--btn)}
+.urlrow{display:flex;gap:10px}
+.urlrow input{flex:1;min-width:0}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn,button{font:500 1rem var(--font);border-radius:18px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);padding:0 18px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;white-space:nowrap;transition:background .15s,transform .1s}
+.btn:hover,button:hover{background:#2c2c31}
+.btn:active,button:active{transform:scale(.98)}
+.primary{background:var(--btn);color:var(--btn-fg);border-color:transparent;min-height:58px;border-radius:24px;font-weight:700;font-size:1.1rem;width:100%}
+.primary:hover{background:#fff}
+.ghost{background:none;border-color:transparent;color:var(--muted)}
+.ghost:hover{background:var(--surface2);color:var(--fg)}
+.chipbtn{border-radius:999px;min-height:44px;background:var(--surface)}
 [aria-disabled="true"],button:disabled{opacity:.45;pointer-events:none}
-.hint{color:var(--muted);font-size:.86rem;margin:0}
-details{background:var(--bg);border-radius:14px;padding:10px 14px}
-summary{cursor:pointer;font-weight:700;font-size:.92rem}
-details ol{margin:8px 0 2px;padding-left:20px;color:var(--muted);font-size:.9rem;display:flex;flex-direction:column;gap:4px}
-.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.84rem;color:var(--muted)}
-.chip{background:var(--soft);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.8rem;color:var(--fg)}
-#msg{min-height:1.3em;font-size:.9rem;font-weight:700;color:var(--ai);margin:0}
-.scoreRow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.num{font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.num b{font-size:clamp(2.2rem,9vw,3.4rem)}
-.num span{display:block;font-size:.85rem;letter-spacing:.08em;margin-bottom:4px}
-.num.ai{color:var(--ai)} .num.hu{color:var(--human);text-align:right}
-.bar{height:18px;border-radius:999px;background:var(--human);overflow:hidden;display:flex}
-.bar i{display:block;height:100%;background:var(--ai);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1);border-radius:999px 0 0 999px}
-h2{font-size:1.25rem;margin:4px 0 0;font-weight:800}
-h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 0 0;font-weight:800}
-.sigs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
-.sig{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,170px);gap:6px 16px;align-items:center}
-.sig .n{font-weight:700;font-size:.95rem}
-.sig .d{grid-column:1;color:var(--muted);font-size:.84rem}
-.sig .g{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
-.mini{width:100%;height:8px;background:var(--soft);border-radius:999px;overflow:hidden}
-.mini i{display:block;height:100%;background:var(--ai);border-radius:999px}
-.sig .v{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
-.sig.na .n,.sig.na .v{color:var(--muted)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips .chip{background:var(--mark)}
-.hl{white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;background:var(--bg);border-radius:14px;padding:12px 14px;font-size:.92rem}
-.hl mark{background:var(--mark);color:inherit;border-radius:5px;padding:0 3px}
+.hint{color:var(--muted);font-size:.9rem;margin:0}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:250px;background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.menu button{border:0;justify-content:flex-start;background:none;width:100%;min-height:46px;white-space:normal;text-align:left;font-weight:400;border-radius:14px}
+.menu button:hover{background:#2f2f35}
+.drop{position:relative}
+.drop.over textarea{border-color:var(--fg);outline:2px dashed var(--fg);outline-offset:-6px}
+.dropmsg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(26,26,29,.88);color:var(--fg);font-weight:600;pointer-events:none;border-radius:18px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;color:var(--muted);min-height:1.6em;padding:0 4px}
+.chip{font:500 .82rem var(--font);border:1px solid var(--line);border-radius:12px;padding:3px 10px;color:var(--fg);background:var(--surface2);white-space:nowrap}
+#msg{min-height:1.2em;font-size:.92rem;color:var(--ai);margin:0;padding:0 4px}
+#msg.ok{color:var(--human)}
+.empty{align-items:flex-start;color:var(--muted)}
+.empty h2{color:var(--fg)}
+.empty ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.scan h2{display:flex;align-items:center;gap:12px}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--fg);border-radius:50%;animation:sp .7s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--fg);transition:width .15s linear}
+.checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:8px;font-size:.92rem;color:var(--muted)}
+.checks li{display:flex;gap:10px;align-items:center}
+.checks .d{width:16px;height:16px;border-radius:50%;border:1.5px solid #3a3a40;flex:none;display:grid;place-items:center;font-size:.62rem;color:transparent}
+.checks li.done{color:var(--fg)}
+.checks li.done .d{background:var(--human);border-color:var(--human);color:#111}
+.top2{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.gauge{position:relative;width:240px;max-width:100%}
+.gauge svg{display:block;width:100%;height:auto}
+.gauge .big{position:absolute;left:0;right:0;bottom:0;text-align:center;font:800 2.6rem/1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.gauge .big small{display:block;font:500 .72rem var(--font);color:var(--muted);letter-spacing:.08em;margin-top:4px}
+.track{fill:none;stroke:#2c2c31;stroke-width:12;stroke-linecap:round}
+.fill{fill:none;stroke:var(--ai);stroke-width:12;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)}
+.res{display:flex;flex-direction:column;gap:10px;min-width:0;align-items:center}
+.pill{font-weight:600;font-size:.95rem;border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:6px 16px}
+.pill.bad{color:var(--ai)} .pill.warn{color:var(--warn)} .pill.good{color:var(--human)} .pill.mid{color:var(--muted)}
+h2{font-size:1.35rem;margin:0;font-weight:700;line-height:1.3}
+.pcts{display:flex;gap:20px;font:600 1rem var(--font);font-variant-numeric:tabular-nums}
+.pcts span{display:flex;align-items:center;gap:8px}
+.pcts i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.rel{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--muted)}
+.rel .seg{display:flex;gap:4px}
+.rel .seg b{width:20px;height:5px;border-radius:3px;background:#34343a}
+.rel .seg b.on{background:var(--fg)}
+h3{font-size:1rem;color:var(--muted);margin:8px 0 0;font-weight:500;padding:0 4px}
+.sigs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sig{background:var(--surface2);border-radius:20px;border:1px solid transparent}
+.sig.open{border-color:var(--line)}
+.sigBtn{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:20px}
+.sigBtn:hover{background:#2c2c31}
+.sig .n{font-weight:600;font-size:1rem}
+.sig .v{grid-column:1;font-size:.82rem;color:var(--muted)}
+.sig .pc{grid-column:2;grid-row:1 / span 2;font:700 1rem var(--font);text-align:right;min-width:44px;font-variant-numeric:tabular-nums}
+.sig .chev{grid-column:3;grid-row:1 / span 2;color:var(--muted);transition:transform .15s}
+.sig.open .chev{transform:rotate(90deg)}
+.mini{grid-column:1 / -1;height:3px;background:#34343a;border-radius:2px;margin:10px 6px 4px;position:relative}
+.mini i{display:block;height:100%;width:0;background:var(--fg);border-radius:2px;position:relative}
+.mini i::after{content:"";position:absolute;right:-6px;top:50%;width:12px;height:12px;border-radius:50%;background:var(--fg);transform:translateY(-50%)}
+.sig.na .mini i::after{display:none}
+.sig.na .n,.sig.na .pc{color:var(--muted)}
+.note{padding:0 16px 16px;color:var(--muted);font-size:.9rem}
+.hl{white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;background:var(--surface2);border-radius:18px;padding:14px 16px;font-size:.9rem}
+.hl mark{background:var(--mark);color:var(--mark-fg);border-radius:4px;padding:0 3px}
+.chips.ph{justify-content:flex-start}
+.chips.ph .chip{background:var(--mark);color:var(--mark-fg);border-color:transparent}
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;font-size:.92rem}
-.hist .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.hist .p{font-weight:800;font-variant-numeric:tabular-nums}
-.hist .w{grid-column:1/-1;color:var(--muted);font-size:.78rem}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;gap:2px 10px;align-items:center;font-size:.95rem;padding:12px 8px 12px 16px;background:var(--surface2);border-radius:18px}
+.hist .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.hist .p{font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.hist .w{grid-column:1/-2;color:var(--muted);font-size:.78rem}
+.hist .x{grid-column:3;grid-row:1 / span 2;min-height:36px;width:36px;padding:0;border-color:transparent;background:none;color:var(--muted);border-radius:12px}
+.foot{text-align:center;color:var(--muted);font-size:.9rem;margin:8px 12px 0}
+.scrim{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:28px;max-width:480px;width:100%;max-height:calc(100% - 32px);overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:1.3rem}
+.dlg ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:.95rem}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--btn);color:var(--btn-fg);padding:12px 20px;border-radius:18px;font-size:.92rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 [hidden]{display:none!important}
-@media (max-width:520px){.sig{grid-template-columns:1fr}.sig .g{grid-column:1;grid-row:auto;align-items:stretch}.card{padding:16px}}
-@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media (max-width:420px){h1{font-size:2.3rem}.btn,button{padding:0 14px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
 <div class="wrap">
-  <header>
-    <div class="logo" aria-hidden="true">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--human)" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-    </div>
+  <header class="brand">
     <div>
-      <h1>AI-detective<small>AID</small></h1>
-      <p class="lead">Оценивает, писал ли страницу ИИ, и показывает, из чего сложился процент.</p>
+      <h1>AID</h1>
+      <p class="lead">AI-detective</p>
     </div>
+    <button id="helpBtn" type="button" class="chipbtn">Как получить код?</button>
   </header>
 
   <section class="card" aria-label="Что проверяем">
-    <div>
-      <label for="url">Ссылка на сайт</label>
-      <input id="url" type="url" inputmode="url" placeholder="https://example.ru" autocomplete="off">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusTxt">Готов к проверке</span></div>
+    <div class="field">
+      <label for="url">Сайт<span class="opt">по желанию, для подписи в истории</span></label>
+      <div class="urlrow">
+        <input id="url" type="url" inputmode="url" placeholder="https://example.ru" autocomplete="off" aria-describedby="urlErr">
+        <a class="btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Открыть</a>
+      </div>
+      <p class="hint" id="urlErr" hidden></p>
     </div>
-    <div class="row">
-      <a class="btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Открыть сайт</a>
-      <button id="srcBtn" type="button" disabled>Скопировать ссылку на код</button>
+    <div class="field">
+      <div class="tools">
+        <label for="src">Текст или код страницы</label>
+        <div class="row">
+          <button id="fileBtn" type="button">Загрузить файл</button>
+          <div class="menuwrap">
+            <button id="exBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="exMenu">Примеры ▾</button>
+            <div class="menu" id="exMenu" hidden>
+              <button type="button" data-ex="ai">Текст, написанный ИИ</button>
+              <button type="button" data-ex="hu">Текст, написанный человеком</button>
+              <button type="button" data-ex="code">Код сайта от ИИ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input id="file" type="file" accept=".html,.htm,.txt,.md,text/html,text/plain" hidden>
+      <div class="drop" id="drop">
+        <textarea id="src" placeholder="Вставьте текст сайта или HTML-код. Можно перетащить файл сюда."></textarea>
+        <div class="dropmsg" id="dropMsg" hidden>Отпустите файл, чтобы загрузить</div>
+      </div>
+      <div class="meta"><span id="count">0 слов</span><span class="chip" id="kind" hidden></span></div>
     </div>
-    <p class="hint">Браузер не разрешает странице скачивать чужие сайты. Откройте сайт, скопируйте текст или код страницы и вставьте ниже. Ссылка нужна только для подписи в истории.</p>
-    <details>
-      <summary>Как скопировать текст или код страницы</summary>
-      <ol>
-        <li>Нажмите «Скопировать ссылку на код», вставьте её в адресную строку Chrome и откройте. Появится исходный код страницы.</li>
-        <li>Выделите всё (Ctrl+A на компьютере, на телефоне долгое нажатие и «Выбрать всё») и скопируйте.</li>
-        <li>Или просто выделите и скопируйте видимый текст самого сайта.</li>
-        <li>Вставьте в поле ниже и нажмите «Проверить». Код или обычный текст определяются сами.</li>
-      </ol>
-    </details>
-    <div>
-      <label for="src">Текст или код страницы</label>
-      <textarea id="src" placeholder="Вставьте сюда текст сайта или HTML-код…"></textarea>
-    </div>
-    <div class="meta"><span id="count">0 слов</span><span class="chip" id="kind" hidden></span></div>
-    <div class="row">
+    <div class="row actions">
       <button class="primary" id="go" type="button">Проверить</button>
-      <button id="exAi" type="button">Пример: ИИ</button>
-      <button id="exHu" type="button">Пример: человек</button>
-      <button id="exCode" type="button">Пример: код сайта от ИИ</button>
-      <button id="clear" type="button">Очистить</button>
+      <button id="clear" type="button" class="ghost">Очистить всё</button>
+      <span class="kbd">Ctrl + Enter</span>
     </div>
     <p id="msg" role="status"></p>
   </section>
 
-  <section class="card" id="result" aria-live="polite" hidden></section>
+  <section class="card empty" id="result" aria-live="polite"></section>
 
   <section class="card" id="histCard" hidden>
-    <div class="row" style="justify-content:space-between"><span class="lbl">Последние проверки</span><button id="histClear" type="button">Очистить историю</button></div>
+    <div class="tools"><span class="lbl">Последние проверки</span><button id="histClear" type="button" class="ghost">Очистить историю</button></div>
     <ul class="hist" id="hist"></ul>
   </section>
+
+  <p class="foot">Оценка строится по признакам и не является доказательством. Всё считается в браузере, ничего никуда не отправляется.</p>
 </div>
+
+<div class="scrim" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="dlg">
+    <h2 id="helpTitle">Как получить код страницы</h2>
+    <p class="hint">Браузер не даёт странице скачивать чужие сайты, поэтому код нужно принести самому.</p>
+    <ol>
+      <li>Укажите адрес сайта в поле выше и нажмите «Скопировать адрес кода».</li>
+      <li>Вставьте скопированное в адресную строку Chrome и откройте. Появится исходный код.</li>
+      <li>Выделите всё (на компьютере Ctrl + A, на телефоне долгое нажатие и «Выбрать всё») и скопируйте.</li>
+      <li>Вставьте в поле проверки. Подойдёт и обычный видимый текст сайта.</li>
+    </ol>
+    <div class="row">
+      <button id="srcBtn" type="button">Скопировать адрес кода</button>
+      <span class="hint" id="srcHint"></span>
+    </div>
+    <div class="row"><button id="helpClose" type="button" class="primary">Понятно</button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
@@ -326,95 +403,196 @@ function analyze(raw){
   return {ai:ai,human:100-ai,words:n,sentences:sents.length,html:ex.html,info:ex.info,sigs:sigs,rel:rel,text:text,marks:merged,phrases:phrases};
 }
 
-/* ---------- вывод ---------- */
+
+var AI_TXT='В современном мире цветы играют ключевую роль в создании особой атмосферы. Наш магазин предлагает широкий спектр букетов, которые подойдут для любого случая. Мы применяем индивидуальный подход к каждому клиенту и используем только высококачественные материалы. Стоит отметить, что свежесть цветов является неотъемлемой частью нашего сервиса. Кроме того, мы предлагаем инновационные решения для оформления праздников. Важно отметить, что доставка осуществляется быстро и надёжно. Каждый букет создаётся с вниманием к деталям. Каждый заказ обрабатывается с максимальной тщательностью. Каждый клиент получает комплексный подход и уникальные возможности. Мы ценим доверие каждого покупателя и стремимся предоставлять только лучшее. В заключение, выбирая наш магазин, вы выбираете качество, надёжность и комфорт.';
+var HU_TXT='Короче, вчера зашла в этот магазин на углу, просто за пакетом для рассады, а ушла с огромным букетом пионов. Продавщица, кстати, вообще не навязывалась, сказала только, что вот эти завтра раскроются, а те уже на третий день сдадутся. Я не поверила, но она оказалась права... Домой несла минут двадцать, на меня оборачивались! Заплатила 1800, это дороже, чем я хотела. Но стоят уже пятый день, и в комнате пахнет так, что муж спросил, не завели ли мы сад. А ещё забыла сказать про пакет для рассады: его я так и не купила, представляете? Мне кажется, возьму ещё на выходных, если останутся.';
+var AI_CODE=['<!DOCTYPE html>','<html lang="ru">','<head>','<meta charset="UTF-8">','<title>ШиноМастер — Шиномонтаж 24/7</title>','<style>','  * { margin: 0; padding: 0; box-sizing: border-box; }','  :root { --primary: #ff6b00; --primary-dark: #e05e00; --dark: #1a1a1a; --gray: #666; --light: #f5f5f5; --white: #ffffff; }','  html { scroll-behavior: smooth; }','  body { font-family: \'Segoe UI\', Tahoma, Geneva, Verdana, sans-serif; color: var(--dark); line-height: 1.6; }','  /* Header */','  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }','  /* Hero */','  .hero { background: linear-gradient(135deg, var(--dark), #333); color: var(--white); padding: 120px 0; }','  /* Buttons */','  .btn { background: var(--primary); padding: 14px 32px; border-radius: 10px; transition: all 0.3s ease; }','  .btn:hover { transform: translateY(-3px); box-shadow: 0 5px 20px rgba(0,0,0,0.2); }','  .service-card { box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 12px; transition: all 0.3s ease; }','  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; } }','  /* Responsive */','  @media (max-width: 768px) { .hero { padding: 60px 0; } }','</style>','</head>','<body>','<!-- Header -->','<header><div class="container"><h2>🔧 ШиноМастер</h2><nav><a href="#services">Услуги</a> <a href="#contact">Контакты</a></nav></div></header>','<!-- Hero Section -->','<section class="hero"><div class="container"><h1>Быстро, качественно, надёжно: шиномонтаж 24/7</h1><p>Профессиональный подход к каждому автомобилю. Опытные мастера и современное оборудование.</p><a class="btn" href="#contact">Оставьте заявку</a></div></section>','<!-- Services -->','<section id="services" class="services"><div class="container"><h2>Наши услуги</h2><div class="service-card"><h3>🚗 Замена шин</h3><p>Быстрая и аккуратная замена шин любого размера по доступным ценам.</p></div><div class="service-card"><h3>⚡ Балансировка</h3><p>Точная балансировка колёс на современном оборудовании.</p></div></div></section>','<!-- Testimonials -->','<section class="testimonials"><div class="container"><h2>Отзывы наших клиентов</h2><p>Более 10 лет опыта и тысячи довольных клиентов.</p></div></section>','<!-- Contact -->','<section id="contact" class="contact"><div class="container"><h2>Свяжитесь с нами</h2><p>Телефон: +7 (999) 123-45-67, ул. Примерная, 1</p><form id="f"><input placeholder="Ваше имя"><button class="btn">Отправить</button></form></div></section>','<!-- Footer -->','<footer class="footer"><p>© 2025 ШиноМастер. Все права защищены.</p></footer>','<scr'+'ipt>','  document.getElementById(\'f\').addEventListener(\'submit\', function(e){ e.preventDefault(); alert(\'Спасибо за заявку! Мы свяжемся с вами.\'); });','  const obs = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting) x.target.style.animation = \'fadeInUp 0.6s\'; }); });','</scr'+'ipt>','</body>','</html>'].join('\n');
+
+
+/* ---------- интерфейс ---------- */
+var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function verdict(a){return a>=75?'Скорее всего, писал ИИ':a>=55?'Похоже на ИИ, но есть сомнения':a>45?'Определить не удаётся':a>25?'Скорее, писал человек':'Похоже, писал человек'}
-function render(r,label){
-  var box=$('result');box.textContent='';
-  var row=h('div','scoreRow');
-  var a=h('div','num ai');a.appendChild(h('span',null,'AI'));a.appendChild(h('b',null,r.ai+'%'));
-  var b=h('div','num hu');b.appendChild(h('span',null,'HUMAN'));b.appendChild(h('b',null,r.human+'%'));
-  row.appendChild(a);row.appendChild(b);box.appendChild(row);
-  var bar=h('div','bar');bar.setAttribute('role','img');bar.setAttribute('aria-label','ИИ '+r.ai+'%, человек '+r.human+'%');
-  var fill=h('i');bar.appendChild(fill);box.appendChild(bar);
-  requestAnimationFrame(function(){requestAnimationFrame(function(){fill.style.width=r.ai+'%'})});
-  box.appendChild(h('h2',null,verdict(r.ai)));
-  var info=(label?label+' · ':'')+r.words+' слов'+(r.sentences?', '+r.sentences+' предложений':'')+' · '+(r.html?'HTML-код':'обычный текст')+' · надёжность: '+r.rel[0];
-  box.appendChild(h('p','hint',info));
-  box.appendChild(h('p','hint',r.rel[1]+' Это оценка по признакам, а не доказательство.'));
-  box.appendChild(h('h3',null,'Из чего сложился результат'));
-  var ul=h('ul','sigs');
-  r.sigs.forEach(function(s){
-    var li=h('li','sig'+(s.s==null?' na':''));
-    li.appendChild(h('div','n',s.name));
-    if(s.note)li.appendChild(h('div','d',s.note));
-    var g=h('div','g');var mini=h('div','mini');var mi=h('i');mini.appendChild(mi);
-    if(s.s!=null)mi.style.width=Math.round(s.s*100)+'%';
-    g.appendChild(mini);g.appendChild(h('div','v',s.s==null?s.val:s.val+' · '+Math.round(s.s*100)+'% к ИИ'));
-    li.appendChild(g);ul.appendChild(li)});
+function vclass(a){return a>=75?'bad':a>=55?'warn':a>45?'mid':'good'}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var toastT;
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){e.classList.remove('on')},2200)}
+function setStatus(k){var d=$('dot');d.className='dot'+(k==='scan'?' scan':k==='done'?' done':'');$('statusTxt').textContent=k==='scan'?'Проверяю…':k==='done'?'Проверка завершена':'Готов к проверке'}
+function setMsg(t,ok){var m=$('msg');m.textContent=t||'';m.className=ok?'ok':''}
+function copyText(text,okMsg){
+  function fb(){var ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?okMsg:'Не удалось скопировать. Выделите и скопируйте вручную.')}
+  try{navigator.clipboard.writeText(text).then(function(){toast(okMsg)},fb)}catch(e){fb()}
+}
+function plural(n){var a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'слово':(a>=2&&a<=4&&(b<10||b>=20))?'слова':'слов')}
+
+/* пустое состояние */
+function renderEmpty(){
+  var box=$('result');box.className='card empty';box.textContent='';
+  box.appendChild(h('h2',null,'Здесь появится результат'));
+  box.appendChild(h('p','hint','Вставьте текст или код сайта и нажмите «Проверить». Страница посмотрит на:'));
+  var ul=h('ul');['ритм предложений и повторы оборотов','ИИ-штампы вроде «стоит отметить» и «широкий спектр»','живую речь: «я», «короче», многоточия','CSS и структуру HTML-кода, шаблонные заглушки'].forEach(function(t){ul.appendChild(h('li',null,t))});
   box.appendChild(ul);
-  if(r.phrases.length){box.appendChild(h('h3',null,'Найденные ИИ-фразы'));
-    var ch=h('div','chips');r.phrases.forEach(function(p){ch.appendChild(h('span','chip',p[0]+(p[1]>1?' ×'+p[1]:'')))});box.appendChild(ch)}
-  box.appendChild(h('h3',null,'Текст с подсветкой'));
-  var hl=h('div','hl');var LIM=6000,t=r.text,pos=0;
-  r.marks.forEach(function(m){if(m.s>=LIM)return;hl.appendChild(document.createTextNode(t.slice(pos,m.s)));var mk=h('mark',null,t.slice(m.s,Math.min(m.e,LIM)));hl.appendChild(mk);pos=Math.min(m.e,LIM)});
-  hl.appendChild(document.createTextNode(t.slice(pos,LIM)+(t.length>LIM?'…':'')));
-  box.appendChild(hl);
-  var rr=h('div','row');var cp=h('button',null,'Скопировать отчёт');cp.type='button';rr.appendChild(cp);box.appendChild(rr);
-  var fb=h('textarea');fb.readOnly=true;fb.hidden=true;fb.rows=6;fb.id='repBox';box.appendChild(fb);
-  var rep='AI-detective: ИИ '+r.ai+'% / человек '+r.human+'%\n'+verdict(r.ai)+'\n'+(label?label+'\n':'')+r.words+' слов, надёжность: '+r.rel[0]+'\n\n'+r.sigs.map(function(s){return '• '+s.name+': '+(s.s==null?s.val:s.val+' ('+Math.round(s.s*100)+'% к ИИ)')}).join('\n');
-  cp.addEventListener('click',function(){
-    function fallback(){fb.hidden=false;fb.value=rep;fb.focus();fb.select();setMsg('Отчёт выделен, скопируйте его вручную.',false)}
-    try{navigator.clipboard.writeText(rep).then(function(){cp.textContent='Скопировано';setTimeout(function(){cp.textContent='Скопировать отчёт'},1800)},fallback)}catch(e){fallback()}
-  });
-  box.hidden=false;
 }
 
-/* ---------- история ---------- */
+/* проверка идёт */
+var runId=0;
+async function scan(r,id){
+  var box=$('result');box.className='card scan';box.textContent='';
+  var t=h('h2');t.appendChild(h('span','spin'));t.appendChild(document.createTextNode('Проверяю…'));box.appendChild(t);
+  var prog=h('div','prog');var pi=h('i');prog.appendChild(pi);box.appendChild(prog);
+  var ul=h('ul','checks');var items=r.sigs.map(function(s){var li=h('li');li.appendChild(h('span','d','✓'));li.appendChild(h('span',null,s.name));ul.appendChild(li);return li});
+  box.appendChild(ul);
+  for(var i=0;i<items.length;i++){
+    if(id!==runId)return false;
+    if(!REDUCED)await sleep(110);
+    items[i].classList.add('done');pi.style.width=Math.round((i+1)/items.length*100)+'%';
+  }
+  if(!REDUCED)await sleep(160);
+  return id===runId;
+}
+
+/* результат */
+function render(r,label){
+  var box=$('result');box.className='card';box.textContent='';
+  var top=h('div','top2');
+  var g=h('div','gauge');
+  g.innerHTML='<svg viewBox="0 0 200 108" aria-hidden="true"><path class="track" d="M15 100 A85 85 0 0 1 185 100" pathLength="100"/><path class="fill" d="M15 100 A85 85 0 0 1 185 100" pathLength="100"/></svg>';
+  var big=h('div','big');var bn=h('span',null,REDUCED?r.ai+'%':'0%');big.appendChild(bn);big.appendChild(h('small',null,'ВЕРОЯТНОСТЬ ИИ'));g.appendChild(big);
+  top.appendChild(g);
+  var res=h('div','res');
+  res.appendChild(h('span','pill '+vclass(r.ai),verdict(r.ai)));
+  var pc=h('div','pcts');
+  var a=h('span');var ad=h('i');ad.style.background='var(--ai)';a.appendChild(ad);a.appendChild(document.createTextNode('AI — '+r.ai+'%'));
+  var b=h('span');var bd=h('i');bd.style.background='var(--human)';b.appendChild(bd);b.appendChild(document.createTextNode('Human — '+r.human+'%'));
+  pc.appendChild(a);pc.appendChild(b);res.appendChild(pc);
+  var chips=h('div','chips');
+  [(label||null),plural(r.words),r.sentences?r.sentences+' предл.':null,r.html?'HTML-код':'обычный текст'].forEach(function(x){if(x)chips.appendChild(h('span','chip',x))});
+  res.appendChild(chips);
+  var rl=h('div','rel');var seg=h('span','seg');var lv=r.rel[0]==='низкая'?1:r.rel[0]==='средняя'?2:3;
+  for(var k=1;k<=3;k++){var bb=h('b');if(k<=lv)bb.className='on';seg.appendChild(bb)}
+  rl.appendChild(seg);rl.appendChild(h('span',null,'надёжность: '+r.rel[0]));res.appendChild(rl);
+  top.appendChild(res);box.appendChild(top);
+  box.appendChild(h('p','hint',r.rel[1]+' Это оценка по признакам, а не доказательство.'));
+
+  function group(title,list){
+    if(!list.length)return;
+    box.appendChild(h('h3',null,title));
+    var ul=h('ul','sigs');
+    list.slice().sort(function(x,y){return (y.s==null?-1:y.s*y.w)-(x.s==null?-1:x.s*x.w)}).forEach(function(s){
+      var li=h('li','sig'+(s.s==null?' na':''));
+      var bt=h('button','sigBtn');bt.type='button';bt.setAttribute('aria-expanded','false');
+      bt.appendChild(h('span','n',s.name));bt.appendChild(h('span','v',s.val));
+      bt.appendChild(h('span','pc',s.s==null?'нет':Math.round(s.s*100)+'%'));
+      var ch=h('span','chev');ch.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';bt.appendChild(ch);
+      var mn=h('span','mini');var mi=h('i');if(s.s!=null)mi.style.width=Math.round(s.s*100)+'%';mn.appendChild(mi);bt.appendChild(mn);
+      var note=h('div','note',s.note||'');note.hidden=true;
+      bt.addEventListener('click',function(){var o=note.hidden;note.hidden=!o;li.classList.toggle('open',o);bt.setAttribute('aria-expanded',o?'true':'false')});
+      li.appendChild(bt);li.appendChild(note);ul.appendChild(li)});
+    box.appendChild(ul);
+  }
+  var codeS=r.sigs.filter(function(s){return s.code}),textS=r.sigs.filter(function(s){return !s.code});
+  if(codeS.length){group('Код страницы',codeS);group('Текст',textS)}else group('Что повлияло сильнее всего',textS);
+
+  if(r.phrases.length){box.appendChild(h('h3',null,'Найденные ИИ-фразы'));
+    var ch2=h('div','chips ph');r.phrases.forEach(function(p){ch2.appendChild(h('span','chip',p[0]+(p[1]>1?' ×'+p[1]:'')))});box.appendChild(ch2)}
+  box.appendChild(h('h3',null,'Текст с подсветкой'));
+  var hl=h('div','hl');var LIM=6000,t=r.text,pos=0;
+  r.marks.forEach(function(m){if(m.s>=LIM)return;hl.appendChild(document.createTextNode(t.slice(pos,m.s)));hl.appendChild(h('mark',null,t.slice(m.s,Math.min(m.e,LIM))));pos=Math.min(m.e,LIM)});
+  hl.appendChild(document.createTextNode(t.slice(pos,LIM)+(t.length>LIM?'…':'')));
+  box.appendChild(hl);
+
+  var rep='AI-detective: ИИ '+r.ai+'% / человек '+r.human+'%\n'+verdict(r.ai)+'\n'+(label?label+'\n':'')+r.words+' слов, надёжность: '+r.rel[0]+'\n\n'+r.sigs.map(function(s){return '• '+s.name+': '+(s.s==null?s.val:s.val+' ('+Math.round(s.s*100)+'% к ИИ)')}).join('\n');
+  var act=h('div','row');
+  var cp=h('button',null,'Скопировать отчёт');cp.type='button';cp.addEventListener('click',function(){copyText(rep,'Отчёт скопирован')});
+  var again=h('button','ghost','Проверить ещё');again.type='button';again.addEventListener('click',function(){$('src').focus();window.scrollTo({top:0,behavior:REDUCED?'auto':'smooth'})});
+  act.appendChild(cp);act.appendChild(again);box.appendChild(act);
+
+  var fill=g.querySelector('.fill');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){fill.style.strokeDashoffset=String(100-r.ai)})});
+  if(!REDUCED){var t0=performance.now();(function tick(now){var p=clamp((now-t0)/800,0,1),e=1-Math.pow(1-p,3);bn.textContent=Math.round(r.ai*e)+'%';if(p<1)requestAnimationFrame(tick)})(t0)}
+}
+
+/* история */
 var HK='aid-history-v1';
 function loadH(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return []}}
 function saveH(a){try{localStorage.setItem(HK,JSON.stringify(a))}catch(e){}}
 var session=loadH();
 function drawH(){
   var ul=$('hist');ul.textContent='';
-  session.forEach(function(x){
+  session.forEach(function(x,i){
     var li=h('li');li.appendChild(h('span','t',x.label));li.appendChild(h('span','p','AI '+x.ai+'%'));
+    var d=h('button','x','×');d.type='button';d.setAttribute('aria-label','Удалить запись «'+x.label+'»');
+    d.addEventListener('click',function(){session.splice(i,1);saveH(session);drawH()});li.appendChild(d);
     li.appendChild(h('span','w',new Date(x.t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+verdict(x.ai)));
     ul.appendChild(li)});
   $('histCard').hidden=!session.length;
 }
 
-/* ---------- интерфейс ---------- */
-function setMsg(t,ok){var m=$('msg');m.textContent=t||'';m.style.color=ok?'var(--human)':'var(--ai)'}
+/* ввод */
 function normUrl(v){v=v.trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v='https://'+v;try{var u=new URL(v);return u.hostname.indexOf('.')>0?u:null}catch(e){return null}}
 function syncUrl(){var u=normUrl($('url').value),o=$('openBtn');
-  o.setAttribute('aria-disabled',u?'false':'true');o.href=u?u.href:'#';$('srcBtn').disabled=!u}
-function syncText(){var v=$('src').value,n=words(v).length;$('count').textContent=n+' '+(n%10===1&&n%100!==11?'слово':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'слова':'слов');
+  o.setAttribute('aria-disabled',u?'false':'true');o.href=u?u.href:'#';
+  $('srcBtn').disabled=!u;$('srcHint').textContent=u?'':'Сначала укажите сайт в основном окне.';
+  if(u){$('url').removeAttribute('aria-invalid');$('urlErr').hidden=true}}
+function syncText(){var v=$('src').value,n=words(v).length;$('count').textContent=plural(n);
   var k=$('kind');if(v.trim().length>20){k.hidden=false;k.textContent=looksHtml(v)?'Распознан HTML-код':'Распознан обычный текст'}else k.hidden=true}
 $('url').addEventListener('input',syncUrl);
+$('url').addEventListener('blur',function(){var v=this.value.trim();if(v&&!normUrl(v)){this.setAttribute('aria-invalid','true');var e=$('urlErr');e.textContent='Адрес выглядит неверно. Пример: example.ru';e.hidden=false}});
 $('src').addEventListener('input',syncText);
+$('src').addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('go').click()}});
 $('openBtn').addEventListener('click',function(e){if(this.getAttribute('aria-disabled')==='true')e.preventDefault()});
-$('srcBtn').addEventListener('click',function(){var u=normUrl($('url').value);if(!u)return;var t='view-source:'+u.href,b=this;
-  function ok(){b.textContent='Ссылка скопирована';setTimeout(function(){b.textContent='Скопировать ссылку на код'},1800)}
-  try{navigator.clipboard.writeText(t).then(ok,function(){setMsg('Не удалось скопировать. Допишите view-source: перед адресом вручную.',false)})}catch(e){setMsg('Не удалось скопировать. Допишите view-source: перед адресом вручную.',false)}});
-var AI_TXT='В современном мире цветы играют ключевую роль в создании особой атмосферы. Наш магазин предлагает широкий спектр букетов, которые подойдут для любого случая. Мы применяем индивидуальный подход к каждому клиенту и используем только высококачественные материалы. Стоит отметить, что свежесть цветов является неотъемлемой частью нашего сервиса. Кроме того, мы предлагаем инновационные решения для оформления праздников. Важно отметить, что доставка осуществляется быстро и надёжно. Каждый букет создаётся с вниманием к деталям. Каждый заказ обрабатывается с максимальной тщательностью. Каждый клиент получает комплексный подход и уникальные возможности. Мы ценим доверие каждого покупателя и стремимся предоставлять только лучшее. В заключение, выбирая наш магазин, вы выбираете качество, надёжность и комфорт.';
-var HU_TXT='Короче, вчера зашла в этот магазин на углу, просто за пакетом для рассады, а ушла с огромным букетом пионов. Продавщица, кстати, вообще не навязывалась, сказала только, что вот эти завтра раскроются, а те уже на третий день сдадутся. Я не поверила, но она оказалась права... Домой несла минут двадцать, на меня оборачивались! Заплатила 1800, это дороже, чем я хотела. Но стоят уже пятый день, и в комнате пахнет так, что муж спросил, не завели ли мы сад. А ещё забыла сказать про пакет для рассады: его я так и не купила, представляете? Мне кажется, возьму ещё на выходных, если останутся.';
-$('exAi').addEventListener('click',function(){$('src').value=AI_TXT;syncText();setMsg('Вставлен пример текста. Нажмите «Проверить».',true)});
-var AI_CODE=['<!DOCTYPE html>','<html lang="ru">','<head>','<meta charset="UTF-8">','<title>ШиноМастер — Шиномонтаж 24/7</title>','<style>','  * { margin: 0; padding: 0; box-sizing: border-box; }','  :root { --primary: #ff6b00; --primary-dark: #e05e00; --dark: #1a1a1a; --gray: #666; --light: #f5f5f5; --white: #ffffff; }','  html { scroll-behavior: smooth; }','  body { font-family: \'Segoe UI\', Tahoma, Geneva, Verdana, sans-serif; color: var(--dark); line-height: 1.6; }','  /* Header */','  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }','  /* Hero */','  .hero { background: linear-gradient(135deg, var(--dark), #333); color: var(--white); padding: 120px 0; }','  /* Buttons */','  .btn { background: var(--primary); padding: 14px 32px; border-radius: 10px; transition: all 0.3s ease; }','  .btn:hover { transform: translateY(-3px); box-shadow: 0 5px 20px rgba(0,0,0,0.2); }','  .service-card { box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 12px; transition: all 0.3s ease; }','  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; } }','  /* Responsive */','  @media (max-width: 768px) { .hero { padding: 60px 0; } }','</style>','</head>','<body>','<!-- Header -->','<header><div class="container"><h2>🔧 ШиноМастер</h2><nav><a href="#services">Услуги</a> <a href="#contact">Контакты</a></nav></div></header>','<!-- Hero Section -->','<section class="hero"><div class="container"><h1>Быстро, качественно, надёжно: шиномонтаж 24/7</h1><p>Профессиональный подход к каждому автомобилю. Опытные мастера и современное оборудование.</p><a class="btn" href="#contact">Оставьте заявку</a></div></section>','<!-- Services -->','<section id="services" class="services"><div class="container"><h2>Наши услуги</h2><div class="service-card"><h3>🚗 Замена шин</h3><p>Быстрая и аккуратная замена шин любого размера по доступным ценам.</p></div><div class="service-card"><h3>⚡ Балансировка</h3><p>Точная балансировка колёс на современном оборудовании.</p></div></div></section>','<!-- Testimonials -->','<section class="testimonials"><div class="container"><h2>Отзывы наших клиентов</h2><p>Более 10 лет опыта и тысячи довольных клиентов.</p></div></section>','<!-- Contact -->','<section id="contact" class="contact"><div class="container"><h2>Свяжитесь с нами</h2><p>Телефон: +7 (999) 123-45-67, ул. Примерная, 1</p><form id="f"><input placeholder="Ваше имя"><button class="btn">Отправить</button></form></div></section>','<!-- Footer -->','<footer class="footer"><p>© 2025 ШиноМастер. Все права защищены.</p></footer>','<scr'+'ipt>','  document.getElementById(\'f\').addEventListener(\'submit\', function(e){ e.preventDefault(); alert(\'Спасибо за заявку! Мы свяжемся с вами.\'); });','  const obs = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting) x.target.style.animation = \'fadeInUp 0.6s\'; }); });','</scr'+'ipt>','</body>','</html>'].join('\n');
-$('exCode').addEventListener('click',function(){$('src').value=AI_CODE;syncText();setMsg('Вставлен пример кода сайта. Нажмите «Проверить».',true)});
-$('exHu').addEventListener('click',function(){$('src').value=HU_TXT;syncText();setMsg('Вставлен пример текста. Нажмите «Проверить».',true)});
-$('clear').addEventListener('click',function(){$('src').value='';$('url').value='';syncUrl();syncText();setMsg('');$('result').hidden=true;$('result').textContent=''});
-$('go').addEventListener('click',function(){
-  var raw=$('src').value;if(!raw.trim()){setMsg('Сначала вставьте текст или код страницы.',false);$('src').focus();return}
+
+/* примеры */
+var EX={ai:AI_TXT,hu:HU_TXT,code:AI_CODE};
+function closeMenu(){$('exMenu').hidden=true;$('exBtn').setAttribute('aria-expanded','false')}
+$('exBtn').addEventListener('click',function(e){e.stopPropagation();var m=$('exMenu');m.hidden=!m.hidden;this.setAttribute('aria-expanded',m.hidden?'false':'true')});
+Array.prototype.forEach.call($('exMenu').querySelectorAll('button'),function(b){b.addEventListener('click',function(){$('src').value=EX[b.getAttribute('data-ex')];syncText();closeMenu();setMsg('');toast('Пример вставлен. Нажмите «Проверить».')})});
+document.addEventListener('click',function(e){if(!$('exMenu').hidden&&!$('exMenu').contains(e.target))closeMenu()});
+
+/* файл и перетаскивание */
+function readFile(f){
+  if(!f)return;if(f.size>3*1024*1024){setMsg('Файл больше 3 МБ. Вставьте только нужную часть.',false);return}
+  var fr=new FileReader();fr.onload=function(){$('src').value=String(fr.result);syncText();setMsg('');toast('Загружен файл '+f.name)};
+  fr.onerror=function(){setMsg('Не удалось прочитать файл.',false)};fr.readAsText(f)}
+$('fileBtn').addEventListener('click',function(){$('file').click()});
+$('file').addEventListener('change',function(){readFile(this.files[0]);this.value=''});
+var drop=$('drop');
+['dragenter','dragover'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('over');$('dropMsg').hidden=false})});
+['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('over');$('dropMsg').hidden=true})});
+drop.addEventListener('drop',function(e){var dt=e.dataTransfer;if(dt&&dt.files&&dt.files[0])readFile(dt.files[0]);else if(dt){var t=dt.getData('text');if(t){$('src').value=t;syncText()}}});
+
+/* диалог */
+var lastFocus=null;
+function openHelp(){lastFocus=document.activeElement;syncUrl();$('help').hidden=false;$('helpClose').focus()}
+function closeHelp(){$('help').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('helpBtn').addEventListener('click',openHelp);
+$('helpClose').addEventListener('click',closeHelp);
+$('help').addEventListener('click',function(e){if(e.target===this)closeHelp()});
+$('srcBtn').addEventListener('click',function(){var u=normUrl($('url').value);if(u)copyText('view-source:'+u.href,'Адрес кода скопирован')});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){if(!$('help').hidden)closeHelp();else if(!$('exMenu').hidden){closeMenu();$('exBtn').focus()}}
+  if(e.key==='Tab'&&!$('help').hidden){var f=Array.prototype.filter.call($('help').querySelectorAll('button:not([disabled])'),function(x){return x.offsetParent!==null});if(!f.length)return;var first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}else if(!$('help').contains(document.activeElement)){e.preventDefault();first.focus()}}
+});
+
+/* проверка */
+$('clear').addEventListener('click',function(){runId++;$('src').value='';$('url').value='';syncUrl();syncText();setMsg('');renderEmpty();setStatus('idle');$('go').disabled=false;$('go').textContent='Проверить';$('src').focus()});
+$('histClear').addEventListener('click',function(){session=[];saveH(session);drawH();toast('История очищена')});
+$('go').addEventListener('click',async function(){
+  var raw=$('src').value;
+  if(!raw.trim()){setMsg('Сначала вставьте текст или код страницы.',false);$('src').focus();return}
   var r;try{r=analyze(raw)}catch(e){setMsg('Не удалось разобрать вставленное. Попробуйте вставить только текст.',false);return}
-  if(r.error){setMsg(r.error,false);return}
+  if(r.error){setMsg(r.error,false);$('src').focus();return}
   setMsg('');
   var u=normUrl($('url').value),label=u?u.hostname.replace(/^www\./,''):'';
-  render(r,label);
+  var id=++runId,btn=$('go');btn.disabled=true;btn.textContent='Проверяю…';setStatus('scan');
+  $('result').scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'start'});
+  var ok=await scan(r,id);
+  if(!ok)return;
+  render(r,label);setStatus('done');
+  btn.disabled=false;btn.textContent='Проверить';
   session.unshift({label:label||(r.text.slice(0,32).replace(/\s+/g,' ')+'…'),ai:r.ai,t:Date.now()});session=session.slice(0,8);saveH(session);drawH();
-  $('result').scrollIntoView({behavior:'smooth',block:'start'});
 });
-$('histClear').addEventListener('click',function(){session=[];saveH(session);drawH()});
-syncUrl();syncText();drawH();
+renderEmpty();syncUrl();syncText();drawH();
 })();
 </script>
 
