@@ -49,6 +49,7 @@ button:focus-visible,a.btn:focus-visible,.sigBtn:focus-visible{outline:2px solid
 .chipbtn{border-radius:999px;min-height:44px;background:var(--surface)}
 [aria-disabled="true"],button:disabled{opacity:.45;pointer-events:none}
 .hint{color:var(--muted);font-size:.9rem;margin:0}
+.hint:empty{display:none}
 .menuwrap{position:relative}
 .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:250px;background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column}
 .menu button{border:0;justify-content:flex-start;background:none;width:100%;min-height:46px;white-space:normal;text-align:left;font-weight:400;border-radius:14px}
@@ -146,8 +147,12 @@ h3{font-size:1rem;color:var(--muted);margin:8px 0 0;font-weight:500;padding:0 4p
       <label for="url">Сайт<span class="opt">по желанию, для подписи в истории</span></label>
       <div class="urlrow">
         <input id="url" type="url" inputmode="url" placeholder="https://example.ru" autocomplete="off" aria-describedby="urlErr">
-        <a class="btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Открыть</a>
+        </div>
+      <div class="row">
+        <a class="btn" id="openBtn" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Открыть сайт</a>
+        <button id="srcBtn" type="button" disabled>Скопировать ссылку на код</button>
       </div>
+      <p class="hint" id="srcHint"></p>
       <p class="hint" id="urlErr" hidden></p>
     </div>
     <div class="field">
@@ -193,17 +198,13 @@ h3{font-size:1rem;color:var(--muted);margin:8px 0 0;font-weight:500;padding:0 4p
 <div class="scrim" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
   <div class="dlg">
     <h2 id="helpTitle">Как получить код страницы</h2>
-    <p class="hint">Браузер не даёт странице скачивать чужие сайты, поэтому код нужно принести самому.</p>
+    <p class="hint">Браузер не даёт странице скачать чужой сайт, поэтому текст или код приносите вы. Сама проверка идёт у вас в браузере.</p>
     <ol>
-      <li>Укажите адрес сайта в поле выше и нажмите «Скопировать адрес кода».</li>
-      <li>Вставьте скопированное в адресную строку Chrome и откройте. Появится исходный код.</li>
-      <li>Выделите всё (на компьютере Ctrl + A, на телефоне долгое нажатие и «Выбрать всё») и скопируйте.</li>
-      <li>Вставьте в поле проверки. Подойдёт и обычный видимый текст сайта.</li>
+      <li><b>Только текст, проще всего.</b> Откройте сайт, зажмите палец на тексте, выберите «Выбрать всё» и «Копировать». Вставьте в поле проверки.</li>
+      <li><b>Код на компьютере.</b> Откройте сайт и нажмите Ctrl+U. Выделите всё (Ctrl+A), скопируйте и вставьте в поле. Или сохраните страницу (Ctrl+S) и загрузите файл кнопкой «Загрузить файл».</li>
+      <li><b>Код на телефоне.</b> Chrome на телефоне исходный код не показывает, адрес с view-source: он просто открывает как обычный сайт. Нажмите «Скопировать ссылку на код» в основном окне и вставьте её в адресную строку Firefox или Kiwi Browser. Там откроется код: выделите его целиком и скопируйте.</li>
     </ol>
-    <div class="row">
-      <button id="srcBtn" type="button">Скопировать адрес кода</button>
-      <span class="hint" id="srcHint"></span>
-    </div>
+    
     <div class="row"><button id="helpClose" type="button" class="primary">Понятно</button></div>
   </div>
 </div>
@@ -532,7 +533,7 @@ function drawH(){
 function normUrl(v){v=v.trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v='https://'+v;try{var u=new URL(v);return u.hostname.indexOf('.')>0?u:null}catch(e){return null}}
 function syncUrl(){var u=normUrl($('url').value),o=$('openBtn');
   o.setAttribute('aria-disabled',u?'false':'true');o.href=u?u.href:'#';
-  $('srcBtn').disabled=!u;$('srcHint').textContent=u?'':'Сначала укажите сайт в основном окне.';
+  $('srcBtn').disabled=!u;$('srcHint').textContent=u?'':'Укажите адрес сайта, и кнопки станут активными.';
   if(u){$('url').removeAttribute('aria-invalid');$('urlErr').hidden=true}}
 function syncText(){var v=$('src').value,n=words(v).length;$('count').textContent=plural(n);
   var k=$('kind');if(v.trim().length>20){k.hidden=false;k.textContent=looksHtml(v)?'Распознан HTML-код':'Распознан обычный текст'}else k.hidden=true}
