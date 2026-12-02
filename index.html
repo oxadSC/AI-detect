@@ -130,6 +130,15 @@ h3{font-size:1rem;color:var(--muted);margin:8px 0 0;font-weight:500;padding:0 4p
 [hidden]{display:none!important}
 @media (max-width:420px){h1{font-size:2.3rem}.btn,button{padding:0 14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.sig.hi .pc{color:var(--ai)}
+.sig.lo .pc{color:var(--human)}
+.sig.p .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:.92rem}
+.note{white-space:pre-wrap;word-break:break-word}
+.why{background:var(--surface2);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.why b{font-weight:600;font-size:.95rem}
+.why.ai b{color:var(--ai)} .why.hu b{color:var(--human)}
+.why ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--muted)}
+.mixedn{color:var(--warn)}
 </style>
 
 <div class="wrap">
@@ -279,13 +288,121 @@ function extract(raw){
   return {html:true,text:paras.join('\n'),paras:paras,info:info};
 }
 
+/* ---------- дополнительные ИИ-обороты ---------- */
+[
+ ['это не просто[^.!?]{2,60}?[,—–-] ?(?:а|это|но)',2],['будь то',2],['шаг за шагом',1],['откройте для себя',2],['залог успеха',2],['ключ к успеху',2],
+ ['на высшем уровне',2],['тем не менее',1],['в то же время',1],['нельзя недооценивать',2],['невозможно переоценить',2],
+ ['создава\\p{L}* (?:особую |уютную |неповторимую |тёплую )?атмосфер\\p{L}*',2],['способству\\p{L}*',1],['не менее важн\\p{L}*',2],
+ ['стоит учитывать',2],['следует учитывать',2],['необходимо учитывать',2],['важно понимать',2],['важно помнить',2],['на каждом этапе',1],
+ ['является одним из',1],['одним из наиболее',2],['занимает важное место',2],['имеет большое значение',2],['оказывает (?:значительное |существенное |большое )?влияние',1],
+ ['в первую очередь',1],['в целом',1],['таким образом',1],['это позволяет',1],['всё в одном',1],['под ключ',1],
+ ['in the realm of',2],['rich tapestry',3],["it(?:'s| is) not just[^.!?]{3,60}?(?:,|;|—) it(?:'s| is)",3],["whether you(?:'re| are)",2],
+ ['navigate the complexit\\p{L}*',2],['commitment to excellence',2],['moreover',1],['furthermore',2],['additionally,',1],['in summary',2],
+ ['pivotal',2],['comprehensive',1],['unwavering',2],['at the end of the day',1],['when it comes to',1],["it(?:'s| is) worth mentioning",2],['a wide range of',2]
+].forEach(function(p){P.push({src:p[0],w:p[1],re:new RegExp('(^|[^\\p{L}\\p{N}])('+p[0]+')','giu')})});
+
+/* ---------- вспомогательное ---------- */
+function sd(a){var m=mean(a);return Math.sqrt(mean(a.map(function(x){return (x-m)*(x-m)})))}
+function sig(x){return 1/(1+Math.exp(-x))}
+function stemOf(w){var s=w.toLowerCase().replace(/ё/g,'е');return s.length>5?s.slice(0,5):s}
+var STOP=new Set('который которая которые которого которой также этого этой этот эти очень можно будет свой свои наш наши ваш ваши чтобы когда если только более между после перед через была были было есть этом этим них нас вас для при под над про без это как так что или тоже this that with from have been were they their there which would about into than then them these those will your what when where while'.split(' '));
+function splitSents(p){
+  var t=p.replace(/(^|[^\p{L}])(т\.\s?д|т\.\s?п|т\.\s?е|т\.\s?к|т\.\s?н|гг?|ул|руб|тыс|млн|млрд|др|см|рис|стр|напр|mrs?|dr|vs|etc|e\.g|i\.e)\./giu,function(m,a,b){return a+b+'\u0001'});
+  return t.split(/(?<=[.!?…])\s+/).map(function(s){return s.replace(/\u0001/g,'.')}).filter(function(s){return words(s).length>=3});
+}
+function phraseScan(text){
+  var hits=[],wsum=0,found=Object.create(null);
+  P.forEach(function(p){p.re.lastIndex=0;var m;while((m=p.re.exec(text))){
+    var st=m.index+m[1].length,t=m[2];
+    if(m[0].length===0){p.re.lastIndex++;continue}
+    hits.push({s:st,e:st+t.length});wsum+=p.w;var k=t.toLowerCase();found[k]=(found[k]||0)+1}});
+  return {hits:hits,wsum:wsum,found:found};
+}
+var BUZZ=new RegExp('(?<![\\p{L}\\p{N}])(?:ключев|важн|эффективн|качествен|высококачествен|уникальн|современн|профессиональн|комплексн|инновацион|оптимальн|надежн|разнообраз|различн|множеств|потенциал|комфорт|аспект|обеспечива|способств|предоставля|осуществля|стремимс|гарантир|потребност|индивидуальн|значительн|существенн|идеальн|безупречн|исключительн|многообраз|вдохновля|гармони|атмосфер|various|numerous|significant|comprehensive|essential|crucial|innovative|efficient|effective|enhanc|ensur|facilitat|utiliz|optimal|diverse|vital|foster|pivotal|tailored|streamlin|robust|seamless|leverag|empower|cutting-edge|unique|exceptional)\\p{L}*','gu');
+function buzzCount(t){return (t.toLowerCase().replace(/ё/g,'е').match(BUZZ)||[]).length}
+var CONN=/^(?:кроме того|более того|помимо этого|к тому же|таким образом|во-первых|во-вторых|в-третьих|в-четвертых|в целом|в итоге|итак|при этом|вместе с тем|в то же время|тем не менее|однако|также|поэтому|следовательно|безусловно|разумеется|конечно|наконец|в частности|например|furthermore|moreover|additionally|however|therefore|thus|overall|ultimately|in addition|consequently|firstly|secondly|finally|in summary|in conclusion)(?=[\s,:;—–-]|$)/u;
+function connStart(s){return CONN.test(s.trim().toLowerCase().replace(/ё/g,'е'))}
+function runStats(ss){
+  var fw=ss.map(function(s){return (words(s)[0]||'').toLowerCase()}),inRun=0,i=0,mx=1;
+  while(i<fw.length){var j=i;while(j+1<fw.length&&fw[j+1]===fw[i])j++;var len=j-i+1;if(len>=3)inRun+=len;if(len>mx)mx=len;i=j+1}
+  return {share:inRun/Math.max(1,fw.length),max:mx};
+}
+function topShare(ss){var c=Object.create(null),t=0;ss.forEach(function(s){var f=(words(s)[0]||'').toLowerCase();c[f]=(c[f]||0)+1;if(c[f]>t)t=c[f]});return t/Math.max(1,ss.length)}
+var FP_RE=/(^|[^\p{L}\p{N}])(?:я|мне|меня|мной|мой|моя|моё|мое|мои|мою|моего|моей|моим|i|me|my|mine|myself|i'm|i've|i'd)(?![\p{L}\p{N}'’])/giu;
+var SLANG_RE=/(^|[^\p{L}\p{N}])(?:чё|че|щас|ща|норм|пипец|ваще|капец|хз|имхо|спс|плиз|пжлст|лол|кринж|жесть|прикол\p{L}*|инфа|чел|блин|фиг|короче|типа|прям|реально|кстати|ладно|ну|эм|а+а+|хах\p{L}*|ору|офигеть|круто|ага|угу|ужас|gonna|wanna|dunno|tbh|imo|imho|lol|omg|idk|btw|ugh|kinda|yeah|nope|haha|wtf)(?![\p{L}\p{N}])/giu;
+var ANEC_RE=/(^|[^\p{L}\p{N}])(?:вчера|недавно|на днях|позавчера|на выходных|прошл\p{L}* (?:недел\p{L}*|ночью|зимой|летом|года?)|в детстве|муж|жена|мама|папа|бабушка|подруга|друг|коллега|сосед\p{L}*|yesterday|last (?:week|night|year))(?![\p{L}\p{N}])/giu;
+function liveStats(text,n){
+  var fp=(text.match(FP_RE)||[]).length,sl=(text.match(SLANG_RE)||[]).length,an=(text.match(ANEC_RE)||[]).length,
+    ell=(text.match(/\.\.\.|…/g)||[]).length,ex=(text.match(/!/g)||[]).length,q=(text.match(/\?/g)||[]).length;
+  return {fp:fp,sl:sl,an:an,ell:ell,ex:ex,q:q,hr:(fp+sl*2+an*1.5+ell*2+ex*.6+q*.8)/Math.max(1,n)*1000};
+}
+function sloppy(text,paras,isHtml){
+  var c=0;
+  c+=(text.match(/\S {2,}\S/g)||[]).length;
+  c+=(text.match(/\p{L} [,;!?](?=\s|$)/gu)||[]).length;
+  c+=(text.match(/\p{L}[,;]\p{L}/gu)||[]).length;
+  c+=(text.match(/\p{Ll}[.!?]\p{Lu}/gu)||[]).length;
+  c+=(text.match(/[!?]{2,}|\.{4,}|\){2,}|\(\(+/g)||[]).length;
+  if(!isHtml)paras.forEach(function(p){
+    var wc=words(p).length;
+    if(/^\p{Ll}/u.test(p)&&wc>=3&&!/^(?:https?|www)/i.test(p))c++;
+    if(wc>=10&&!/[.!?…:)»"”\]]$/.test(p))c+=.5;
+  });
+  return c;
+}
+var CHAT=[
+ ['разметка **жирный**',/\*\*[^*\n]{2,60}\*\*/g,2,2],
+ ['markdown-заголовки #',/^\s{0,3}#{1,4}\s+\S/gm,2,2],
+ ['обращение в начале («Конечно! Вот…»)',/^\s*(?:конечно|разумеется|безусловно|certainly|sure|absolutely|of course)[!,.]/gim,1,2],
+ ['концовка «если нужно, дайте знать»',/(?:если (?:вам|тебе) (?:нужн|понадоб|хотите|интересн)\p{L}*[^.!?\n]{0,80}(?:дайте знать|скажите|напишите|обращайтесь)|let me know if|feel free to (?:ask|reach)|i hope this helps|надеюсь, это (?:помож|было полезно))/giu,1,2],
+ ['«как языковая модель»',/(?:как (?:языков\p{L}* модель|ии|искусственный интеллект)|as an ai|as a language model|my knowledge cutoff|по состоянию на мо[ейю]\p{L}* )/giu,1,3],
+ ['эмодзи-маркеры списка',/^\s*[\u2705\u2728\u26A1\u{1F680}\u{1F4A1}\u{1F4CC}\u{1F539}\u{1F538}\u{1F3AF}\u{1F525}]/gmu,3,2]
+];
+function chatScan(t){
+  var f=[],pts=0;
+  CHAT.forEach(function(c){var m=t.match(c[1]);if(m&&m.length>=c[2]){f.push(c[0]);pts+=c[3]}});
+  return {found:f,pts:pts};
+}
+/* отображения «значение признака → вероятность ИИ (0..1)» */
+function sPhr(rate){return clamp(.4+rate/10,.4,1)}
+function sBuzz(rate){return clamp(.5+(rate-4)/10,.2,1)}
+function sConn(share){return clamp(.5+(share-.12)/.3,.2,1)}
+function sStart(run,top){return clamp(.4+1.4*run+2*Math.max(0,top-.1),.25,1)}
+function sLive(hr){return clamp(.62-hr/110,.05,.62)}
+function sSlop(h){return clamp(.56-h*.035,.03,.56)}
+function localP(t,isHtml){
+  var m=words(t).length,ss=splitSents(t),L=0,pr=phraseScan(t);
+  L+=(sPhr(pr.wsum/m*1000)-.5)*2*2;
+  L+=(sBuzz(buzzCount(t)/m*100)-.5)*2*1.3;
+  if(ss.length>=3)L+=(sConn(ss.filter(connStart).length/ss.length)-.5)*2;
+  if(ss.length>=4)L+=(sStart(runStats(ss).share,topShare(ss))-.5)*2*1.2;
+  L+=(sLive(liveStats(t,m).hr)-.5)*2*1.6;
+  L+=(sSlop(sloppy(t,[t],isHtml)/m*1000)-.5)*2*1.6;
+  var ch=chatScan(t);if(ch.pts)L+=(ch.pts>=2?1:.55)*3;
+  return clamp(sig(L*.75*clamp(Math.sqrt(m/120),.4,1))*100,3,97);
+}
+function mattr(st,win){
+  var N=st.length;if(N<win+10)return null;
+  var cnt=Object.create(null),u=0,i;
+  for(i=0;i<win;i++){if(!cnt[st[i]]){cnt[st[i]]=0;u++}cnt[st[i]]++}
+  var sum=u/win,k=1;
+  for(i=win;i<N;i++){var o=st[i-win];if(--cnt[o]===0)u--;if(!cnt[st[i]]){cnt[st[i]]=0;u++}cnt[st[i]]++;sum+=u/win;k++}
+  return sum/k;
+}
+
 /* ---------- анализ кода ---------- */
 function codeSignals(raw){
   if(raw.length<600)return [];
-  var lines=raw.split('\n'),avg=raw.length/Math.max(1,lines.length);
-  var defs=[['css','Типовой CSS ИИ-сайтов',.26],['str','Типовая структура страницы',.2],['ph','Шаблонные заглушки',.06]];
-  if(avg>250||(lines.length<12&&raw.length>3000))return defs.map(function(d){return {key:d[0],name:d[1],w:d[2],s:null,val:'код сжат в одну строку',note:'В минифицированном коде эти признаки не видны.'}});
-  function run(list){var f=[];list.forEach(function(c){var m=raw.match(c[1]);if(m&&m.length>=(c[2]||1))f.push(c[0])});return f}
+  var lines=raw.replace(/\r/g,'').split('\n'),avg=raw.length/Math.max(1,lines.length);
+  var defs=[['css','Типовой CSS ИИ-сайтов'],['str','Структура страницы'],['js','Типовой JavaScript'],['cls','Типовые имена классов'],['ph','Шаблонные заглушки'],['tidy','Аккуратность форматирования'],['hand','Следы ручной правки'],['a11y','Метаданные и доступность'],['cmt','Комментарии в коде']];
+  if(avg>250||(lines.length<12&&raw.length>3000))return defs.map(function(d){return {key:d[0],name:d[1],L:1,s:null,val:'код сжат в одну строку',note:'В минифицированном коде эти признаки не видны.'}});
+  var out=[];
+  function cnt(re){var m=raw.match(re);return m?m.length:0}
+  function run(list){var f=[];list.forEach(function(c){if(cnt(c[1])>=(c[2]||1))f.push(c[0])});return f}
+  function nt(f,none){return f.length?'Найдено: '+f.slice(0,9).join('; ')+(f.length>9?'…':'')+'.':none}
+  function put(key,name,L,s,val,note){out.push({key:key,name:name,L:L,s:s==null?null:clamp(s,0,1),val:val,note:note})}
+
+  /* CSS */
   var css=run([
    ['сброс * {margin:0; padding:0; box-sizing}',/\*\s*\{[^}]*margin:\s*0[^}]*padding:\s*0[^}]*box-sizing:\s*border-box/gi],
    ['типовые переменные --primary, --dark, --light…',/--(?:primary|secondary|accent|dark|light|gray|grey|white|black|text|bg|primary-dark|primary-color|secondary-color)\s*:/gi,3],
@@ -298,111 +415,308 @@ function codeSignals(raw){
    ['градиент 135deg',/linear-gradient\(\s*135deg/gi],
    ['@media (max-width: 768px)',/@media\s*\(max-width:\s*(?:768|600|480|992)px\)/gi],
    ['контейнер max-width 1100–1200px',/max-width:\s*1[12]00px/gi],
-   ['скругления 10, 12, 15 или 20px',/border-radius:\s*(?:10|12|15|20)px/gi]
+   ['скругления 10, 12, 15 или 20px',/border-radius:\s*(?:10|12|15|20)px/gi],
+   ['сетка repeat(auto-fit, minmax(…))',/repeat\(\s*auto-(?:fit|fill)\s*,\s*minmax\(/gi]
   ]);
+  var pal=['667eea','764ba2','2c3e50','3498db','e74c3c','f8f9fa','007bff','28a745','ff6b6b','4ecdc4','6366f1','8b5cf6','f093fb','f5576c','4facfe','00f2fe','1a1a2e','16213e','0f3460','e94560'];
+  var palHit=pal.filter(function(c){return new RegExp('#'+c+'(?![0-9a-f])','i').test(raw)});
+  if(palHit.length>=2)css.push('«фирменные» цвета ИИ-палитр ('+palHit.slice(0,3).map(function(c){return '#'+c}).join(', ')+')');
+  put('css','Типовой CSS ИИ-сайтов',1.8,(css.length-2)/7,css.length+' из 14 приёмов',nt(css,'Типовых приёмов, которые ИИ вставляет в CSS, не найдено.'));
+
+  /* структура */
   var secNames=['hero','services|features','about','testimonials|reviews','contact','footer','cta','pricing','faq','gallery'],sec=0;
   secNames.forEach(function(n){if(new RegExp('(?:class|id)="[^"]*\\b(?:'+n+')\\b','i').test(raw))sec++});
   var str=run([
-   ['комментарии-разделы <!-- Hero -->, <!-- Footer -->',/<!--\s*(?:header|navigation|nav|hero|about|services|features|testimonials|pricing|contact|footer|cta|шапка|навигация|услуги|о нас|контакты|футер|подвал|отзывы|преимущества)[^>]*-->/gi,3],
+   ['комментарии-разделы <!-- Hero -->, <!-- Footer -->',/\x3c!--\s*(?:header|navigation|nav|hero|about|services|features|testimonials|pricing|contact|footer|cta|шапка|навигация|услуги|о нас|контакты|футер|подвал|отзывы|преимущества)[^>]*-->/gi,3],
    ['CSS-комментарии по разделам',/\/\*\s*(?:header|hero|footer|reset|variables|navigation|nav|services|buttons?|responsive|container|шапка|подвал|услуги|адаптив)[^*]*\*\//gi,3],
    ['эмодзи вместо иконок',/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,3],
-   ['alert() после отправки формы',/alert\(\s*['"`][^'"`]*(?:спасибо|заявк|отправлен|thank)/gi],
-   ['IntersectionObserver для анимаций',/IntersectionObserver/g],
-   ['плавная прокрутка скриптом',/scrollIntoView\([^)]*smooth/gi],
    ['Font Awesome',/font-?awesome/gi],
    ['Google Fonts: Inter/Poppins/Roboto…',/fonts\.googleapis\.com[^"']*(?:Inter|Poppins|Roboto|Montserrat|Open\+Sans)/gi],
    ['© 20XX … Все права защищены',/©\s*20\d\d[^<]{0,80}(?:все права защищены|all rights reserved)/gi]
   ]);
   if(sec>=5)str.push('набор секций hero, services, testimonials, contact, footer… ('+sec+')');
-  if(/<style[\s>]/i.test(raw)&&/<script(?![^>]*\bsrc=)[^>]*>/i.test(raw)&&!/<link[^>]*rel=["']stylesheet["'][^>]*href=["'](?!https?:)/i.test(raw))str.push('весь сайт в одном файле');
+  if(/\x3cstyle[\s>]/i.test(raw)&&/\x3cscript(?![^>]*\bsrc=)[^>]*>/i.test(raw)&&!/\x3clink[^>]*rel=["']stylesheet["'][^>]*href=["'](?!https?:)/i.test(raw))str.push('весь сайт в одном файле');
+  put('str','Структура страницы',1.4,(str.length-1)/5,str.length+' из 8 признаков',nt(str,'Типовых признаков разметки не найдено.'));
+
+  /* JS */
+  var js=(raw.match(/\x3cscript(?![^>]*\bsrc=)[^>]*>[\s\S]*?\x3c\/script>/gi)||[]).join('\n');
+  if(js.length<80)put('js','Типовой JavaScript',1.3,null,'скриптов нет','В странице нет собственного JavaScript, признак не учитывается.');
+  else{
+    function jc(re){var m=js.match(re);return m?m.length:0}
+    var jl=[];
+    [['alert() после отправки формы',/alert\(\s*['"`][^'"`]*(?:спасибо|заявк|отправлен|thank|success)/gi],
+     ['IntersectionObserver',/IntersectionObserver/g],
+     ['плавная прокрутка behavior: smooth',/behavior:\s*['"]smooth['"]/gi],
+     ['DOMContentLoaded',/DOMContentLoaded/g],
+     ['типовые комментарии («Smooth scrolling», «Mobile menu»…)',/\/\/\s*(?:smooth scroll\w*|mobile (?:menu|nav)\w*|toggle (?:mobile )?(?:menu|nav)\w*|form submi\w+|handle form\w*|add scroll\w*|header scroll\w*|intersection observer|animate on scroll|close (?:mobile )?(?:menu|nav)\w*|back to top|counter animation|event listeners?|initialize\w*|плавн\p{L}* прокрутк\p{L}*|мобильн\p{L}* меню|обработ\p{L}* форм\p{L}*)/giu],
+     ['preventDefault у формы',/addEventListener\(\s*['"]submit['"][\s\S]{0,160}preventDefault/g],
+     ['классы active / scrolled / show через classList',/classList\.(?:toggle|add)\(\s*['"](?:active|scrolled|show|visible|open)['"]/g],
+     ['гамбургер-меню',/(?:hamburger|menu-toggle|nav-toggle|mobile-menu|burger)/gi],
+     ['обработчик scroll для шапки',/addEventListener\(\s*['"]scroll['"]/g]
+    ].forEach(function(c){if(jc(c[1])>=1)jl.push(c[0])});
+    put('js','Типовой JavaScript',1.3,(jl.length-1)/4,jl.length+' из 9 приёмов',nt(jl,'Типовых скриптов ИИ-сайтов не найдено.'));
+  }
+
+  /* имена классов */
+  var cls=Object.create(null),clsRe=/class="([^"]*)"/g,cm;
+  var TYPICAL=/^(?:hero(?:-(?:content|title|subtitle|text|section|buttons?|image))?|section-(?:title|subtitle|header|description|heading)|features?(?:-(?:card|grid|item|icon|list))?|services?(?:-(?:card|grid|item|icon|list))?|cta(?:-(?:button|section|content))?|nav-(?:links|menu|container|list)|footer-(?:content|bottom|links|section|column|grid)|testimonials?(?:-(?:card|grid|text|author|section))?|social-(?:links|icons)|contact-(?:form|info|item|section)|about-(?:content|text|image|section)|stats?(?:-(?:item|number|grid))?|pricing-(?:card|grid)|feature-(?:icon|title)|card-(?:icon|content|text)|section-(?:padding|container)|wrapper|logo-text|cta-button|btn-cta|hero-cta)$/;
+  while((cm=clsRe.exec(raw))){cm[1].split(/\s+/).forEach(function(c){if(c&&TYPICAL.test(c))cls[c]=1})}
+  var ck=Object.keys(cls);
+  put('cls','Типовые имена классов',1.2,(ck.length-3)/10,ck.length+' типовых имён',ck.length?'Найдены имена: '+ck.slice(0,10).join(', ')+(ck.length>10?'…':'')+'. ИИ-генераторы называют блоки по одному и тому же набору.':'Типовых имён блоков вроде hero-content, service-card, section-title не найдено.');
+
+  /* заглушки */
   var ph=run([
    ['телефон-заглушка (+7 999…, 123-45-67)',/(?:\+7|8)\s*\(?(?:999|495|900|123|000)\)?[\s\d()-]{7,}|123-45-67|\b555-\d{2}-\d{2}/g],
    ['example.com / «ваш город»',/example\.(?:com|ru)|yourcompany|your-?site|ваш(?:а|е|его)?\s+(?:город|компани|сайт)/gi],
    ['адрес-заглушка (ул. Примерная, Ленина 1)',/ул\.\s*(?:Примерная|Центральная|Главная|Ленина,\s*\d{1,2}\b|Пушкина,\s*\d{1,2}\b)|Main Street/gi],
    ['lorem ipsum',/lorem ipsum/gi],
-   ['стоковые картинки (unsplash, placeholder)',/unsplash\.com|picsum\.photos|placeholder\.com|placehold\.co|loremflickr|pexels\.com/gi]
+   ['стоковые картинки (unsplash, placeholder)',/unsplash\.com|picsum\.photos|placeholder\.com|placehold\.co|loremflickr|pexels\.com/gi],
+   ['пустые ссылки href="#" (3 и больше)',/href=["']#["']/gi,3],
+   ['ссылки на соцсети без адреса профиля',/href=["']https?:\/\/(?:www\.)?(?:facebook|instagram|twitter|vk|youtube|linkedin)\.(?:com|ru)\/?["']/gi]
   ]);
-  function nt(f,none){return f.length?'Найдено: '+f.slice(0,8).join('; ')+(f.length>8?'…':'')+'.':none}
-  return [
-   {key:'css',name:defs[0][1],w:defs[0][2],s:(css.length-2)/6,val:css.length+' из 12 приёмов',note:nt(css,'Типовых приёмов, которые ИИ вставляет в CSS, не найдено.')},
-   {key:'str',name:defs[1][1],w:defs[1][2],s:(str.length-1)/5,val:str.length+' из 11 признаков',note:nt(str,'Типовых признаков разметки и скриптов не найдено.')},
-   {key:'ph',name:defs[2][1],w:defs[2][2],s:ph.length?.4+.3*ph.length:.3,val:ph.length+' из 5 видов',note:nt(ph,'Заглушек не найдено.')}
-  ];
+  put('ph','Шаблонные заглушки',1.3,ph.length?.55+.18*ph.length:.38,ph.length+' из 7 видов',nt(ph,'Заглушек не найдено.'));
+
+  /* аккуратность */
+  if(lines.length<40||raw.length<2500)put('tidy','Аккуратность форматирования',.9,null,'мало кода','Для этого признака нужно хотя бы 40 строк кода.');
+  else{
+    var sp=0,tb=0,odd=0,tr=0,ne=0,b3=0,r0=0;
+    lines.forEach(function(l){
+      if(!l.trim()){r0++;if(r0===3)b3++;return}
+      r0=0;ne++;var m=l.match(/^[ \t]+/);
+      if(m){if(m[0].charAt(0)==='\t')tb++;else{sp++;if(m[0].length%2&&!/^\s*\*/.test(l))odd++}}
+      if(/[ \t]+$/.test(l))tr++;
+    });
+    var mix=tb>2&&sp>2,tp=tr/Math.max(1,ne),op=odd/Math.max(1,sp);
+    var bad=[];if(mix)bad.push('вперемешку табы и пробелы');if(tp>.03)bad.push('пробелы в конце строк ('+Math.round(tp*100)+'%)');if(op>.03)bad.push('нечётные отступы ('+Math.round(op*100)+'%)');if(b3>0)bad.push('три и больше пустых строк подряд');
+    put('tidy','Аккуратность форматирования',.9,bad.length===0?.62:bad.length===1?.42:.25,bad.length+' из 4 огрехов',bad.length?'Найдены огрехи, которые обычно оставляет человек: '+bad.join('; ')+'.':'Отступы ровные, лишних пробелов нет: код выглядит машинно аккуратным. Это слабый признак, так же пишут и опытные люди.');
+  }
+
+  /* ручная правка */
+  var hx=raw.match(/#[0-9a-fA-F]{3,8}\b/g)||[],hxUp=hx.some(function(x){return /[A-F]/.test(x)}),hxLo=hx.some(function(x){return /[a-f]/.test(x)});
+  var hd=run([
+   ['TODO / FIXME / «переделать»',/\b(?:TODO|FIXME|XXX|HACK)\b|переделать|доделать/gi],
+   ['console.log в коде',/console\.log\(/g],
+   ['закомментированный код',/\x3c!--\s*\x3c(?:div|a|img|section|p|ul|li|span|button|script|link|h[1-6])\b|^\s*\/\/\s*(?:[\w.$]+\([^)]*\)|(?:const|let|var)\s+\w+)\s*;?\s*$|\/\*\s*[a-z-]+\s*:\s*[^;*]+;\s*\*\//gim],
+   ['!important в четырёх и более местах',/!important/gi,4],
+   ['пустые CSS-правила',/\{\s*\}/g],
+   ['много inline-стилей style="…"',/\sstyle="/gi,6],
+   ['цепочки <br><br>',/\x3cbr\s*\/?>\s*\x3cbr/gi,2],
+   ['&nbsp; для вёрстки',/&nbsp;/g,4],
+   ['ссылки по http://',/(?:href|src)="http:\/\/(?!www\.w3\.org)/gi]
+  ]);
+  if(hxUp&&hxLo)hd.push('HEX-цвета в разном регистре');
+  put('hand','Следы ручной правки',1.3,.58-.13*hd.length,hd.length+' из 10 признаков',hd.length?'Найдено: '+hd.join('; ')+'. Так обычно выглядит код, который правили руками.':'Следов ручной правки (TODO, закомментированного кода, console.log, разнобоя в записи) нет.');
+
+  /* доступность и метаданные */
+  var imgs=raw.match(/\x3cimg\b[^>]*>/gi)||[],tbl=raw.match(/\x3ca\b[^>]*target=["']_blank["'][^>]*>/gi)||[];
+  var semSet=['header','nav','main','section','footer','article','aside'].filter(function(t){return new RegExp('\x3c'+t+'[\\s>]','i').test(raw)});
+  var ac=[];
+  if(/\x3chtml[^>]*\blang=/i.test(raw))ac.push('lang у html');
+  if(/name=["']viewport["']/i.test(raw))ac.push('meta viewport');
+  if(/name=["']description["']/i.test(raw))ac.push('meta description');
+  if(/\x3ctitle>[^<]+/i.test(raw))ac.push('title');
+  if(imgs.length&&imgs.every(function(i){return /\balt=/.test(i)}))ac.push('alt у всех картинок');
+  if(cnt(/\baria-[a-z]+=/gi)>=2)ac.push('aria-атрибуты');
+  if(semSet.length>=4)ac.push('семантические теги ('+semSet.length+' вида)');
+  if(tbl.length&&tbl.every(function(a){return /noopener/.test(a)}))ac.push('rel=noopener у внешних ссылок');
+  if(cnt(/property=["']og:|name=["']theme-color/gi)>=2)ac.push('Open Graph / theme-color');
+  if(/:focus-visible|prefers-reduced-motion/i.test(raw))ac.push('focus-visible / reduced-motion');
+  put('a11y','Метаданные и доступность',.7,(ac.length-4)/6,ac.length+' из 10 пунктов',ac.length?'Выполнено: '+ac.join('; ')+'. ИИ почти всегда закрывает такие пункты целиком, у людей чаще часть забыта.':'Ни одного из типовых пунктов (lang, viewport, alt, aria…) нет.');
+
+  /* комментарии */
+  if(lines.length<40)put('cmt','Комментарии в коде',.6,null,'мало кода','Нужно хотя бы 40 строк кода.');
+  else{
+    var cc=cnt(/\x3c!--/g)+cnt(/\/\*[\s\S]*?\*\//g)+cnt(/^\s*\/\/.*$/gm),per=cc/lines.length*100;
+    put('cmt','Комментарии в коде',.6,per>=8?.85:per>=4?.68:per>=1.5?.5:.38,cc+' комм., '+per.toFixed(1)+' на 100 строк','ИИ комментирует каждый раздел. У людей комментариев обычно меньше и они неравномерные.');
+  }
+  return out;
 }
 
 /* ---------- анализ ---------- */
 function analyze(raw){
-  var ex=extract(raw),text=ex.text,W=words(text),n=W.length;
-  if(n<40)return {error:'Нужно хотя бы 40 слов, сейчас '+n+'. Вставьте побольше текста или код страницы целиком.'};
-  var low=W.map(function(x){return x.toLowerCase()});
-  var pool=ex.paras.filter(function(p){return words(p).length>=6});
-  var sents=[];pool.forEach(function(p){p.split(/(?<=[.!?…])\s+/).forEach(function(s){if(words(s).length>=3)sents.push(s)})});
+  var ex=extract(raw),text=ex.text,W=words(text),n=W.length,codeOk=ex.html&&raw.length>=600;
+  var chat0=chatScan(text);
+  if(n<40&&!codeOk&&!(chat0.pts>=2&&n>=10))return {error:'Нужно хотя бы 40 слов, сейчас '+n+'. Вставьте побольше текста или код страницы целиком.'};
   var sigs=[];
-  function add(key,name,w,s,val,note){sigs.push({key:key,name:name,w:w,s:s==null?null:clamp(s,0,1),val:val,note:note})}
+  function add(key,name,L,s,val,note){sigs.push({key:key,name:name,L:L,s:s==null?null:clamp(s,0,1),val:val,note:note})}
+  var sents=[];
+  ex.paras.filter(function(p){return words(p).length>=6}).forEach(function(p){splitSents(p).forEach(function(s){sents.push(s)})});
+  var phr={hits:[],wsum:0,found:Object.create(null)},chat={found:[],pts:0};
 
-  // 1 вариативность длины предложений
-  if(sents.length>=5){var lens=sents.map(function(s){return words(s).length});var c=cv(lens);
-    add('burst','Ритм предложений',.20,(0.75-c)/0.4,'разброс '+c.toFixed(2)+' ('+sents.length+' предл.)','Люди пишут то коротко, то длинно. У ИИ длина предложений ровнее.')}
-  else add('burst','Ритм предложений',.20,null,'мало предложений','Нужно хотя бы 5 полных предложений.');
+  if(n<40&&chat0.pts>=2){chat=chat0;add('chat','Следы чат-бота',3.4,1,chat.found.length+' найдено','Найдено: '+chat.found.join('; ')+'. Так выглядит текст, скопированный прямо из ответа чат-бота. Текст короткий, остальные признаки не считались.')}
+  if(n>=40){
+    var low=W.map(function(x){return x.toLowerCase()}),isH=ex.html;
 
-  // 2 ИИ-клише
-  var hits=[],wsum=0,found={};
-  P.forEach(function(p){p.re.lastIndex=0;var m;while((m=p.re.exec(text))){var st=m.index+m[1].length,t=m[2];
-    hits.push({s:st,e:st+t.length});wsum+=p.w;var k=t.toLowerCase();found[k]=(found[k]||0)+1;if(m[0].length===0)p.re.lastIndex++}});
-  var rate=wsum/n*1000;
-  add('phr','Штампы и ИИ-обороты',.28,rate/7,hits.length+' найдено','Фразы вроде «стоит отметить», «широкий спектр», «delve», «seamless».');
+    // 1. следы чат-бота
+    chat=chatScan(text);
+    if(chat.pts)add('chat','Следы чат-бота',chat.pts>=2?3.4:1.8,1,chat.found.length+' найдено','Найдено: '+chat.found.join('; ')+'. Так выглядит текст, скопированный прямо из ответа чат-бота.');
+    else add('chat','Следы чат-бота',3,null,'нет','Markdown-разметки, вступлений «Конечно!» и концовок «дайте знать» нет. Отсутствие следов ничего не доказывает, признак не учитывается.');
 
-  // 3 одинаковые начала предложений
-  if(sents.length>=8){var cnt={},top=0;sents.forEach(function(s){var f=(words(s)[0]||'').toLowerCase();cnt[f]=(cnt[f]||0)+1;if(cnt[f]>top)top=cnt[f]});
-    var share=top/sents.length;add('start','Одинаковые начала',.10,(share-0.07)/0.18,Math.round(share*100)+'% на одно слово','ИИ любит начинать предложения одинаково.')}
-  else add('start','Одинаковые начала',.10,null,'мало предложений','Нужно хотя бы 8 предложений.');
+    // 2. штампы
+    phr=phraseScan(text);
+    var rate=phr.wsum/n*1000;
+    add('phr','Штампы и ИИ-обороты',2,sPhr(rate),phr.hits.length+' найдено, '+rate.toFixed(1)+' на 1000 слов','Фразы вроде «стоит отметить», «широкий спектр», «играет ключевую роль», «delve», «seamless». Вес у фраз разный: «как языковая модель» весит больше, чем «кроме того».');
 
-  // 4 повторяющиеся тройки слов
-  var tri={},rep=0;for(var i=0;i<low.length-2;i++){var k3=low[i]+' '+low[i+1]+' '+low[i+2];tri[k3]=(tri[k3]||0)+1;if(tri[k3]>1)rep++}
-  var tr=rep/Math.max(1,low.length-2);
-  add('tri','Повторы оборотов',.08,tr/0.06,(tr*100).toFixed(1)+'% троек слов','Одни и те же сочетания слов повторяются чаще, чем у человека.');
+    // 3. абстрактные слова
+    var bz=buzzCount(text),br=bz/n*100;
+    add('buzz','Рекламные и абстрактные слова',1.3,sBuzz(br),br.toFixed(1)+' на 100 слов','Слова вроде «ключевой», «эффективный», «уникальный», «обеспечивать», «ensure», «seamless». ИИ любит общие слова, люди пишут конкретнее.');
 
-  // 5 единообразие абзацев
-  var pl=ex.paras.map(function(p){return words(p).length}).filter(function(x){return x>=8});
-  if(pl.length>=4){var pc=cv(pl);add('para','Одинаковые абзацы',.05,(0.7-pc)/0.4,'разброс '+pc.toFixed(2),'Абзацы одинаковой длины выглядят шаблонно.')}
-  else add('para','Одинаковые абзацы',.05,null,'мало абзацев','Нужно хотя бы 4 абзаца.');
+    // 4. ритм
+    if(sents.length>=6){
+      var lens=sents.map(function(s){return words(s).length}),c=cv(lens),ad=[];
+      for(var i=1;i<lens.length;i++)ad.push(Math.abs(lens[i]-lens[i-1]));
+      var adj=mean(ad)/Math.max(1,mean(lens));
+      add('burst','Ритм предложений',1.2,(clamp(.5+(.55-c)/.4,0,1)+clamp(.5+(.62-adj)/.45,0,1))/2,'разброс '+c.toFixed(2)+', скачки '+adj.toFixed(2)+' ('+sents.length+' предл.)','Люди пишут то коротко, то длинно, поэтому и разброс длины, и скачки между соседними предложениями у них больше. У ИИ длина ровнее.');
+    }else add('burst','Ритм предложений',1.2,null,'мало предложений','Нужно хотя бы 6 полных предложений.');
 
-  // 6 длинные тире
-  var dashes=(text.match(/\s[—–]\s/g)||[]).length,dr=dashes/n*1000;
-  add('dash','Тире',.05,dashes>=4?dr/14:dr/50,dashes+' шт.','Много длинных тире в тексте бывает у ИИ.');
+    // 5. параллелизм и одинаковые начала
+    if(sents.length>=8){
+      var rs=runStats(sents),ts=topShare(sents);
+      add('start','Одинаковые начала и параллелизм',1.2,sStart(rs.share,ts),Math.round(ts*100)+'% на одно слово, серий: '+Math.round(rs.share*100)+'%','ИИ любит начинать подряд несколько предложений с одного слова («Каждый… Каждый… Каждый…») и строить их по одной схеме. Самая длинная серия: '+rs.max+'.');
+    }else add('start','Одинаковые начала и параллелизм',1.2,null,'мало предложений','Нужно хотя бы 8 предложений.');
 
-  // 7 перечисления из трёх
-  if(sents.length>=5){var tp=sents.filter(function(s){return /[\p{L}]+, [\p{L}]+,? (?:и|а также|или|and|or) [\p{L}]+/iu.test(s)}).length/sents.length;
-    add('trip','Перечисления по три',.05,tp/0.35,Math.round(tp*100)+'% предложений','«А, Б и В» в каждом втором предложении типично для ИИ.')}
-  else add('trip','Перечисления по три',.05,null,'мало предложений','');
+    // 6. связки в начале предложений
+    if(sents.length>=6){
+      var cn=sents.filter(connStart).length,cs=cn/sents.length;
+      add('conn','Связки в начале предложений',1,sConn(cs),cn+' из '+sents.length+' ('+Math.round(cs*100)+'%)','«Кроме того», «более того», «таким образом», «moreover»: ИИ ставит такие слова в начало каждого третьего предложения. В живом тексте их заметно меньше.');
+    }else add('conn','Связки в начале предложений',1,null,'мало предложений','Нужно хотя бы 6 предложений.');
 
-  // 8 человеческие приметы
-  var hm=(text.match(HUMAN_RE)||[]).length,ell=(text.match(/\.\.\.|…/g)||[]).length,ex2=(text.match(/!/g)||[]).length,q=(text.match(/\?/g)||[]).length;
-  var hr=(hm+ell*3+ex2*.5+q*.5)/n*1000;
-  add('hum','Живая речь',.17,1-hr/30,hm+' слов от первого лица и разговорных','Слова «я», «мне», «короче», многоточия, вопросы и восклицания говорят в пользу человека.');
+    // 7. живая речь
+    var lv=liveStats(text,n);
+    add('live','Живая речь',1.6,sLive(lv.hr),'я/мне: '+lv.fp+', разговорных: '+lv.sl+', личного: '+lv.an,'Слова «я», «мне», «короче», «кстати», многоточия, вопросы, восклицания и бытовые детали (муж, вчера) говорят в пользу человека. Их отсутствие слабо говорит об ИИ: так же пишут официальные тексты.');
 
-  // 9 следы генераторов
-  if(ex.html){var inf=ex.info,aiB=inf.builders.filter(function(b){return b.ai}),otherB=inf.builders.filter(function(b){return !b.ai});
-    var s9,v9,n9;
-    if(aiB.length){s9=1;v9=aiB.map(function(b){return b.n}).join(', ');n9='В коде найдены следы ИИ-конструктора.'}
-    else if(inf.tailwind&&inf.gradients>=3){s9=.6;v9='Tailwind и '+inf.gradients+' градиентов';n9='Типичная вёрстка, которую выдают ИИ-генераторы. Это слабый признак.'}
-    else if(otherB.length){s9=.3;v9=otherB.map(function(b){return b.n}).join(', ');n9='Обычный конструктор или CMS, это не ИИ.'}
+    // 8. небрежность
+    var sl=sloppy(text,ex.paras,isH),sh=sl/n*1000;
+    add('slop','Небрежность набора',1.6,sSlop(sh),(Math.round(sl*10)/10)+' огрехов','Двойные пробелы, пробел перед запятой, «слово,слово», «!!», предложения с маленькой буквы, незаконченные абзацы. ИИ почти никогда так не ошибается. Идеальная чистота сама по себе слабый признак.');
+
+    // 9. лексика
+    var st=W.map(stemOf),mt=mattr(st,50);
+    if(mt!=null&&n>=100)add('mattr','Разнообразие лексики',.6,.5+(.72-mt)/.2,'MATTR '+mt.toFixed(2),'Скользящее отношение разных основ слов к общему числу в окне из 50 слов. Чем ниже, тем больше повторов. Признак слабый: на стиль сильно влияет жанр.');
+    else add('mattr','Разнообразие лексики',.6,null,'мало слов','Нужно хотя бы 100 слов.');
+
+    // 10. повторы троек слов
+    var tri=Object.create(null),rep=0;
+    for(var j=0;j<low.length-2;j++){var k3=low[j]+' '+low[j+1]+' '+low[j+2];tri[k3]=(tri[k3]||0)+1;if(tri[k3]>1)rep++}
+    var tr=rep/Math.max(1,low.length-2);
+    add('tri','Повторы оборотов',.8,tr===0?.4:.4+tr/.05*.6,(tr*100).toFixed(1)+'% троек слов','Одни и те же сочетания из трёх слов повторяются чаще, чем у человека.');
+
+    // 11. пересказ самого себя
+    if(sents.length>=8){
+      var sets=sents.map(function(s){var o=Object.create(null),c2=0;words(s).forEach(function(w){var l=w.toLowerCase();if(l.length>=4&&!STOP.has(l)){var t=stemOf(l);if(!o[t]){o[t]=1;c2++}}});return {o:o,n:c2}}),tot=0,cn2=0;
+      for(var a=1;a<sets.length;a++){
+        if(sets[a].n<3)continue;var best=0;
+        for(var b=Math.max(0,a-4);b<a;b++){if(sets[b].n<3)continue;var it=0;for(var kk in sets[a].o)if(sets[b].o[kk])it++;var jac=it/(sets[a].n+sets[b].n-it);if(jac>best)best=jac}
+        tot+=best;cn2++;
+      }
+      if(cn2>=5){var echo=tot/cn2;add('echo','Пересказ самого себя',.5,.5+(echo-.1)/.16,'сходство '+echo.toFixed(2),'ИИ часто повторяет одну мысль другими словами. Считается, насколько каждое предложение пересекается по смыслу с четырьмя предыдущими.')}
+      else add('echo','Пересказ самого себя',.5,null,'мало предложений','');
+    }else add('echo','Пересказ самого себя',.5,null,'мало предложений','Нужно хотя бы 8 предложений.');
+
+    // 12. абзацы
+    var pl=ex.paras.map(function(p){return words(p).length}).filter(function(x){return x>=8});
+    if(pl.length>=4){var pc=cv(pl);add('para','Одинаковые абзацы',.5,(0.7-pc)/0.4+.5,'разброс '+pc.toFixed(2),'Абзацы одинаковой длины выглядят шаблонно.')}
+    else add('para','Одинаковые абзацы',.5,null,'мало абзацев','Нужно хотя бы 4 абзаца.');
+
+    // 13. перечисления по три
+    if(sents.length>=5){
+      var tp=sents.filter(function(s){return /\p{L}+, \p{L}+,? (?:и|а также|или|and|or) \p{L}+/iu.test(s)}).length/sents.length;
+      add('trip','Перечисления по три',.6,.4+tp/.35*.6,Math.round(tp*100)+'% предложений','«А, Б и В» в каждом втором предложении типично для ИИ.');
+    }else add('trip','Перечисления по три',.6,null,'мало предложений','');
+
+    // 14. типографика
+    var em=(text.match(/\s[—–]\s/g)||[]).length,hy=(text.match(/\s-\s/g)||[]).length,ec=(text.match(/…/g)||[]).length,e3=(text.match(/\.\.\./g)||[]).length,
+      gq=(text.match(/[«»]/g)||[]).length,sq=(text.match(/"/g)||[]).length,yo=(text.match(/\p{L}*ё\p{L}*/giu)||[]).length;
+    if(em+hy+ec+e3+gq+sq+yo===0)add('typo','Типографика',.7,null,'нет данных','Тире, кавычки и многоточия в тексте не встретились.');
+    else{
+      var e=0,dr=em/n*1000;
+      if(em>=2&&hy===0)e+=1;else if(em>=1&&hy===0)e+=.4;else if(hy>=2&&em===0)e-=1;
+      if(dr>10)e+=.8;else if(dr>5)e+=.4;
+      if(ec>0&&e3===0)e+=.5;if(e3>0&&ec===0)e-=.6;
+      if(gq>=2&&sq===0)e+=.3;if(sq>=2&&gq===0)e-=.4;
+      if(yo/n>.008)e+=.4;
+      add('typo','Типографика',.7,.5+e/3.5,'тире: '+em+', дефисов: '+hy+', ё: '+yo,'Длинные тире, «ёлочки», символ «…» и буква «ё» встречаются у ИИ чаще. На клавиатуре люди печатают « - », "..." и «е». Но Word и автозамена делают то же самое, поэтому признак слабый.');
+    }
+
+    // 15. конкретика
+    var dg=0,pn=0;
+    sents.forEach(function(s){words(s).forEach(function(x,i){if(/\d/.test(x))dg++;else if(i>0&&/^\p{Lu}\p{Ll}/u.test(x))pn++})});
+    var cc2=(dg+pn)/n*1000;
+    add('conc','Конкретика',.7,clamp(.5+(15-cc2)/80,.2,.75),dg+' цифр, '+pn+' имён','Цифры, даты, имена и названия. Общий текст без единой детали чаще написан ИИ, но так же пишут и в официальных текстах.');
+
+    // 16. структура эссе
+    var paraList=ex.paras.filter(function(p){return words(p).length>=8}),pts=0,why=[];
+    if(paraList.length>=3||sents.length>=8){
+      var lastP=(paraList[paraList.length-1]||'').toLowerCase().replace(/ё/g,'е'),firstP=(paraList[0]||'').toLowerCase().replace(/ё/g,'е');
+      if(/^(?:в заключение|подводя итог|таким образом|итак|резюмируя|в итоге|в целом|in conclusion|in summary|to sum up|overall)(?![\p{L}\p{N}])/u.test(lastP)||/(?:^|\. )(?:в заключение|подводя итог|in conclusion)(?![\p{L}\p{N}])/u.test(lastP)){pts++;why.push('вывод в конце')}
+      if(/^(?:в (?:современном|наше|нашем|последние) |сегодня |на сегодняшний день|в эпоху|in (?:today|recent years)|nowadays)/u.test(firstP)){pts++;why.push('общее вступление')}
+      if(/во-первых/i.test(text)&&/во-вторых/i.test(text)||/firstly/i.test(text)&&/secondly/i.test(text)){pts++;why.push('«во-первых… во-вторых»')}
+      if(pts)add('essay','Структура «вступление — вывод»',1,.5+pts*.2,why.join(', '),'Шаблонная композиция: общее вступление, перечисление пунктов и вывод в конце.');
+      else if(paraList.length>=6)add('essay','Структура «вступление — вывод»',1,.42,'шаблона нет','Шаблонной композиции нет.');
+      else add('essay','Структура «вступление — вывод»',1,null,'нет данных','');
+    }else add('essay','Структура «вступление — вывод»',1,null,'мало абзацев','');
+  }
+
+  /* код */
+  var cs=[];
+  if(ex.html){
+    var inf=ex.info,aiB=inf.builders.filter(function(b){return b.ai}),otherB=inf.builders.filter(function(b){return !b.ai});
+    var s9,v9,n9,L9=1.5;
+    if(aiB.length){s9=1;L9=3.4;v9=aiB.map(function(b){return b.n}).join(', ');n9='В коде найдены следы ИИ-конструктора.'}
+    else if(inf.tailwind&&inf.gradients>=3){s9=.7;L9=1;v9='Tailwind и '+inf.gradients+' градиентов';n9='Типичная вёрстка, которую выдают ИИ-генераторы. Это слабый признак.'}
+    else if(otherB.length){s9=.3;L9=1;v9=otherB.map(function(b){return b.n}).join(', ');n9='Обычный конструктор или CMS, это не ИИ.'}
     else{s9=null;v9='следов нет';n9='Явных следов ИИ-конструкторов в коде не найдено, признак не учитывается.'}
-    add('gen','Следы генераторов в коде',.15,s9,v9,n9)}
+    add('gen','Следы генераторов в коде',L9,s9,v9,n9);
+    sigs.forEach(function(x){x.code=false});
+    sigs.forEach(function(x){if(x.key==='gen')x.code=true;else if(x.key!=='chat')x.L*=.6});
+    codeSignals(raw).forEach(function(x){x.code=true;sigs.push(x)});
+    sigs.sort(function(a,b){return (b.code?1:0)-(a.code?1:0)});
+  }
 
-  if(ex.html){sigs.forEach(function(x){if(x.key!=='gen')x.w*=.55});codeSignals(raw).forEach(function(x){x.code=true;x.s=x.s==null?null:clamp(x.s,0,1);sigs.push(x)});sigs.sort(function(a,b){return (b.code?1:0)-(a.code?1:0)})}
-  var used=sigs.filter(function(x){return x.s!=null}),tw=used.reduce(function(a,x){return a+x.w},0);
-  var avg=used.reduce(function(a,x){return a+x.s*x.w},0)/tw;
-  var cc=sigs.filter(function(x){return x.code&&(x.key==='css'||x.key==='str')&&x.s!=null});
-  if(cc.length===2&&Math.min(cc[0].s,cc[1].s)>=.8)avg=Math.max(avg,.8);
-  var p=1/(1+Math.exp(-7*(avg-0.48)))*100;
-  var conf=clamp(n/100,.4,1);p=50+(p-50)*conf;
-  var ai=Math.round(clamp(p,3,97));
-  var rel=n<100?['низкая','Текста мало, оценка сжата к середине.']:n<300?['средняя','Текста хватает для грубой оценки.']:['хорошая','Текста достаточно для устойчивой оценки.'];
-  // подсветка
-  hits.sort(function(a,b){return a.s-b.s});var merged=[];hits.forEach(function(x){var l=merged[merged.length-1];if(l&&x.s<=l.e){l.e=Math.max(l.e,x.e)}else merged.push({s:x.s,e:x.e})});
-  var phrases=Object.keys(found).map(function(k){return [k,found[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,12);
-  return {ai:ai,human:100-ai,words:n,sentences:sents.length,html:ex.html,info:ex.info,sigs:sigs,rel:rel,text:text,marks:merged,phrases:phrases};
+  /* объединение: сумма логарифмов отношения правдоподобия */
+  var conf=clamp(Math.sqrt(n/200),.35,1);
+  if(ex.html&&n<40)conf=.6;
+  function totalOf(skip){
+    var other=0,chatV=0,codeN=0;
+    sigs.forEach(function(x,i){
+      if(i===skip||x.s==null)return;var v=(x.s-.5)*2*x.L;
+      if(x.key==='chat')chatV+=v;else{other+=v;if(x.code)codeN++}
+    });
+    var shrink=ex.html?.62:.75;
+    return other*shrink*(ex.html&&n<40?1:conf)+chatV*.9;
+  }
+  sigs.forEach(function(x){x.llr=x.s==null?0:(x.s-.5)*2*x.L});
+  var tot=totalOf(-1);
+  var cc3=sigs.filter(function(x){return x.code&&(x.key==='css'||x.key==='str')&&x.s!=null});
+  if(cc3.length===2&&Math.min(cc3[0].s,cc3[1].s)>=.8)tot=Math.max(tot,1.6);
+  function pOf(t){return clamp(sig(t)*100,3,97)}
+  var ai=Math.round(pOf(tot));
+  var jmin=ai,jmax=ai,used=0;
+  sigs.forEach(function(x,i){if(x.s==null)return;used++;var p=pOf(totalOf(i)*(cc3.length===2&&Math.min(cc3[0].s,cc3[1].s)>=.8?1:1));if(p<jmin)jmin=p;if(p>jmax)jmax=p});
+  var wid=(1-conf)*12+3;
+  var lo=Math.round(clamp(jmin-wid,0,100)),hi=Math.round(clamp(jmax+wid,0,100));
+  var nAi=sigs.filter(function(x){return x.s!=null&&x.s>.65}).length,nHu=sigs.filter(function(x){return x.s!=null&&x.s<.35}).length;
+  var conflict=nAi>=3&&nHu>=3;
+  var rq=conf*.6+Math.min(1,used/12)*.2+Math.max(0,1-(hi-lo)/60)*.2;
+  var rel=(n<100&&!ex.html)||rq<.55?['низкая','Текста мало или признаки неоднозначны: оценка приблизительная.']:rq<.8?['средняя','Данных хватает для грубой оценки.']:['хорошая','Данных достаточно для устойчивой оценки.'];
+  if(conflict)rel[1]+=' Признаки противоречат друг другу, возможно, текст смешанный или отредактирован.';
+
+  /* подсветка и фразы */
+  var hits=phr.hits.slice().sort(function(a,b){return a.s-b.s}),merged=[];
+  hits.forEach(function(x){var l=merged[merged.length-1];if(l&&x.s<=l.e){l.e=Math.max(l.e,x.e)}else merged.push({s:x.s,e:x.e})});
+  var phrases=Object.keys(phr.found).map(function(k){return [k,phr.found[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,12);
+
+  /* карта абзацев */
+  var hp=[],cand=ex.paras.filter(function(p){return words(p).length>=15});
+  if(cand.length<3&&sents.length>=10){cand=[];for(var q=0;q<sents.length;q+=4){var chk=sents.slice(q,q+4).join(' ');if(words(chk).length>=15)cand.push(chk)}}
+  if(n>=60)cand.slice(0,40).forEach(function(p){hp.push({t:p,p:Math.round(localP(p,ex.html))})});
+  var mixed=false;
+  if(hp.length>=3){var pv=hp.map(function(x){return x.p}),mxp=Math.max.apply(null,pv),mnp=Math.min.apply(null,pv);mixed=mxp>=65&&mnp<=35&&mxp-mnp>=45}
+
+  /* доводы */
+  var ranked=sigs.filter(function(x){return x.s!=null&&Math.abs(x.llr)>=.12}).sort(function(a,b){return Math.abs(b.llr)-Math.abs(a.llr)});
+  var forAi=ranked.filter(function(x){return x.llr>0}).slice(0,4),forHu=ranked.filter(function(x){return x.llr<0}).slice(0,4);
+
+  return {ai:ai,human:100-ai,lo:lo,hi:hi,words:n,sentences:sents.length,html:ex.html,info:ex.info,sigs:sigs,rel:rel,text:text,marks:merged,phrases:phrases,paras:hp,mixed:mixed,forAi:forAi,forHu:forHu,conflict:conflict};
 }
 
 
@@ -431,7 +745,7 @@ function renderEmpty(){
   var box=$('result');box.className='card empty';box.textContent='';
   box.appendChild(h('h2',null,'Здесь появится результат'));
   box.appendChild(h('p','hint','Вставьте текст или код сайта и нажмите «Проверить». Страница посмотрит на:'));
-  var ul=h('ul');['ритм предложений и повторы оборотов','ИИ-штампы вроде «стоит отметить» и «широкий спектр»','живую речь: «я», «короче», многоточия','CSS и структуру HTML-кода, шаблонные заглушки'].forEach(function(t){ul.appendChild(h('li',null,t))});
+  var ul=h('ul');['ритм предложений и повторы оборотов','ИИ-штампы вроде «стоит отметить» и «широкий спектр»','живую речь: «я», «короче», многоточия','сигналы чат-бота, связки, конкретику, небрежность набора','CSS, JavaScript и структуру HTML-кода','карту абзацев: где текст похож на ИИ, а где нет'].forEach(function(t){ul.appendChild(h('li',null,t))});
   box.appendChild(ul);
 }
 
@@ -445,7 +759,7 @@ async function scan(r,id){
   box.appendChild(ul);
   for(var i=0;i<items.length;i++){
     if(id!==runId)return false;
-    if(!REDUCED)await sleep(110);
+    if(!REDUCED)await sleep(70);
     items[i].classList.add('done');pi.style.width=Math.round((i+1)/items.length*100)+'%';
   }
   if(!REDUCED)await sleep(160);
@@ -467,20 +781,28 @@ function render(r,label){
   var b=h('span');var bd=h('i');bd.style.background='var(--human)';b.appendChild(bd);b.appendChild(document.createTextNode('Human — '+r.human+'%'));
   pc.appendChild(a);pc.appendChild(b);res.appendChild(pc);
   var chips=h('div','chips');
-  [(label||null),plural(r.words),r.sentences?r.sentences+' предл.':null,r.html?'HTML-код':'обычный текст'].forEach(function(x){if(x)chips.appendChild(h('span','chip',x))});
+  [(label||null),'диапазон '+r.lo+'–'+r.hi+'%',plural(r.words),r.sentences?r.sentences+' предл.':null,r.html?'HTML-код':'обычный текст'].forEach(function(x){if(x)chips.appendChild(h('span','chip',x))});
   res.appendChild(chips);
   var rl=h('div','rel');var seg=h('span','seg');var lv=r.rel[0]==='низкая'?1:r.rel[0]==='средняя'?2:3;
   for(var k=1;k<=3;k++){var bb=h('b');if(k<=lv)bb.className='on';seg.appendChild(bb)}
   rl.appendChild(seg);rl.appendChild(h('span',null,'надёжность: '+r.rel[0]));res.appendChild(rl);
   top.appendChild(res);box.appendChild(top);
   box.appendChild(h('p','hint',r.rel[1]+' Это оценка по признакам, а не доказательство.'));
+  if(r.mixed)box.appendChild(h('p','hint mixedn','Смешанный текст: часть абзацев похожа на ИИ, часть на человека. Смотрите карту абзацев ниже.'));
+  function why(cls,title,list){
+    if(!list.length)return;
+    var w=h('div','why '+cls);w.appendChild(h('b',null,title));
+    var u=h('ul');list.forEach(function(s){u.appendChild(h('li',null,s.name+': '+s.val))});w.appendChild(u);box.appendChild(w);
+  }
+  why('ai','Что говорит за ИИ',r.forAi);
+  why('hu','Что говорит за человека',r.forHu);
 
   function group(title,list){
     if(!list.length)return;
     box.appendChild(h('h3',null,title));
     var ul=h('ul','sigs');
-    list.slice().sort(function(x,y){return (y.s==null?-1:y.s*y.w)-(x.s==null?-1:x.s*x.w)}).forEach(function(s){
-      var li=h('li','sig'+(s.s==null?' na':''));
+    list.slice().sort(function(x,y){return (y.s==null?-1:Math.abs(y.llr||0))-(x.s==null?-1:Math.abs(x.llr||0))}).forEach(function(s){
+      var li=h('li','sig'+(s.s==null?' na':s.s>=.62?' hi':s.s<=.38?' lo':''));
       var bt=h('button','sigBtn');bt.type='button';bt.setAttribute('aria-expanded','false');
       bt.appendChild(h('span','n',s.name));bt.appendChild(h('span','v',s.val));
       bt.appendChild(h('span','pc',s.s==null?'нет':Math.round(s.s*100)+'%'));
@@ -494,6 +816,23 @@ function render(r,label){
   var codeS=r.sigs.filter(function(s){return s.code}),textS=r.sigs.filter(function(s){return !s.code});
   if(codeS.length){group('Код страницы',codeS);group('Текст',textS)}else group('Что повлияло сильнее всего',textS);
 
+  if(r.paras.length>=2){
+    box.appendChild(h('h3',null,'Карта абзацев'));
+    var hu=h('ul','sigs');
+    r.paras.forEach(function(p,i){
+      var li=h('li','sig p'+(p.p>=62?' hi':p.p<=38?' lo':''));
+      var bt=h('button','sigBtn');bt.type='button';bt.setAttribute('aria-expanded','false');
+      bt.appendChild(h('span','n',p.t.length>70?p.t.slice(0,70)+'…':p.t));
+      bt.appendChild(h('span','v','абзац '+(i+1)+' · '+plural(words(p.t).length)));
+      bt.appendChild(h('span','pc',p.p+'%'));
+      var ch=h('span','chev');ch.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';bt.appendChild(ch);
+      var mn=h('span','mini');var mi=h('i');mi.style.width=p.p+'%';mn.appendChild(mi);bt.appendChild(mn);
+      var note=h('div','note',p.t);note.hidden=true;
+      bt.addEventListener('click',function(){var o=note.hidden;note.hidden=!o;li.classList.toggle('open',o);bt.setAttribute('aria-expanded',o?'true':'false')});
+      li.appendChild(bt);li.appendChild(note);hu.appendChild(li)});
+    box.appendChild(hu);
+    box.appendChild(h('p','hint','Процент у абзаца: насколько он похож на ИИ сам по себе. Короткие абзацы оцениваются грубо.'));
+  }
   if(r.phrases.length){box.appendChild(h('h3',null,'Найденные ИИ-фразы'));
     var ch2=h('div','chips ph');r.phrases.forEach(function(p){ch2.appendChild(h('span','chip',p[0]+(p[1]>1?' ×'+p[1]:'')))});box.appendChild(ch2)}
   box.appendChild(h('h3',null,'Текст с подсветкой'));
@@ -502,7 +841,7 @@ function render(r,label){
   hl.appendChild(document.createTextNode(t.slice(pos,LIM)+(t.length>LIM?'…':'')));
   box.appendChild(hl);
 
-  var rep='AI-detective: ИИ '+r.ai+'% / человек '+r.human+'%\n'+verdict(r.ai)+'\n'+(label?label+'\n':'')+r.words+' слов, надёжность: '+r.rel[0]+'\n\n'+r.sigs.map(function(s){return '• '+s.name+': '+(s.s==null?s.val:s.val+' ('+Math.round(s.s*100)+'% к ИИ)')}).join('\n');
+  var rep='AI-detective: ИИ '+r.ai+'% / человек '+r.human+'% (диапазон ИИ '+r.lo+'–'+r.hi+'%)\n'+verdict(r.ai)+'\n'+(label?label+'\n':'')+r.words+' слов, надёжность: '+r.rel[0]+'\n'+(r.forAi.length?'За ИИ: '+r.forAi.map(function(s){return s.name}).join(', ')+'\n':'')+(r.forHu.length?'За человека: '+r.forHu.map(function(s){return s.name}).join(', ')+'\n':'')+'\n'+r.sigs.map(function(s){return '• '+s.name+': '+(s.s==null?s.val:s.val+' ('+Math.round(s.s*100)+'% к ИИ)')}).join('\n');
   var act=h('div','row');
   var cp=h('button',null,'Скопировать отчёт');cp.type='button';cp.addEventListener('click',function(){copyText(rep,'Отчёт скопирован')});
   var again=h('button','ghost','Проверить ещё');again.type='button';again.addEventListener('click',function(){$('src').focus();window.scrollTo({top:0,behavior:REDUCED?'auto':'smooth'})});
